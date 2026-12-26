@@ -2,8 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>霜酱之文游万卷 · 通用文游演义终端</title>
+<meta name="theme-color" content="#0e1015">
+<meta name="application-name" content="霜酱之文游万卷">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="文游万卷">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,6 +59,39 @@
     background-color: var(--bg-main);
     color: var(--text-main);
     font-family: 'Noto Serif SC', 'Microsoft YaHei', serif;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* PWA 独立全屏与移动端刘海/小白条安全区适配 */
+  #portal-view {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  #app-shell {
+    height: 100vh;
+    height: 100dvh;
+  }
+  #app-shell > header {
+    padding-top: env(safe-area-inset-top);
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+    min-height: calc(3.5rem + env(safe-area-inset-top));
+    height: auto;
+  }
+  #app-shell > div:has(#user-input) {
+    padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+  }
+  #game-sidebar-drawer {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #toast-box {
+    top: calc(66px + env(safe-area-inset-top));
   }
 
   .font-title { font-family: 'Ma Shan Zheng', cursive, serif; }
@@ -5859,6 +5902,89 @@ function importSaveFile(event) {
   };
   reader.readAsText(file);
 }
+
+
+// ==================== PWA 注册、独立全屏检测与安装引导 ====================
+let _deferredPwaPrompt = null;
+
+function isStandalonePwaMode() {
+  try {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      || window.navigator.standalone === true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function injectPwaInstallButton() {
+  if (isStandalonePwaMode() || !_deferredPwaPrompt) return;
+  if (document.getElementById('btn-pwa-install-portal')) {
+    document.getElementById('btn-pwa-install-portal').classList.remove('hidden');
+    return;
+  }
+  const portalHeader = document.querySelector('#portal-view header .flex.items-center.gap-2');
+  if (!portalHeader) return;
+
+  const btn = document.createElement('button');
+  btn.id = 'btn-pwa-install-portal';
+  btn.type = 'button';
+  btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-950/85 hover:bg-emerald-900/90 border border-emerald-500/50 text-emerald-200 transition flex items-center gap-1.5';
+  btn.innerHTML = '<span>📲</span><span>安装到桌面</span>';
+  btn.onclick = triggerPwaInstall;
+  portalHeader.prepend(btn);
+}
+
+async function triggerPwaInstall() {
+  if (!_deferredPwaPrompt) return;
+  try {
+    _deferredPwaPrompt.prompt();
+    const choice = await _deferredPwaPrompt.userChoice;
+    if (choice && choice.outcome === 'accepted') {
+      if (typeof showToast === 'function') showToast('正在安装「霜酱之文游万卷」到桌面...');
+    }
+  } catch (e) {
+    console.warn('PWA 安装弹窗调用失败:', e);
+  } finally {
+    _deferredPwaPrompt = null;
+    const btn = document.getElementById('btn-pwa-install-portal');
+    if (btn) btn.classList.add('hidden');
+  }
+}
+
+function initPwaSupport() {
+  if (isStandalonePwaMode()) {
+    document.documentElement.classList.add('pwa-standalone');
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    _deferredPwaPrompt = e;
+    injectPwaInstallButton();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    _deferredPwaPrompt = null;
+    const btn = document.getElementById('btn-pwa-install-portal');
+    if (btn) btn.classList.add('hidden');
+    if (typeof showToast === 'function') showToast('应用已成功安装到主屏幕！');
+  });
+
+  // 仅在 HTTPS 或 localhost 环境下注册 Service Worker，本地 file:// 直接打开静默跳过零报错
+  const isSecureContextForSw =
+    location.protocol === 'https:' ||
+    location.hostname === 'localhost' ||
+    location.hostname === '127.0.0.1';
+
+  if (isSecureContextForSw && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+        console.warn('Service Worker 注册未就绪:', err);
+      });
+    });
+  }
+}
+
+initPwaSupport();
 
 
 </script>
