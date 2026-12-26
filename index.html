@@ -55,18 +55,30 @@
   /* 背景图与遮罩层 */
   #bg-layer {
     position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
     inset: 0;
     z-index: 0;
     background-size: cover;
-    background-position: center;
+    background-position: center center;
     background-repeat: no-repeat;
     filter: blur(var(--bg-blur));
-    transform: scale(1.03);
+    transform: translateZ(0) scale(1.03);
+    -webkit-transform: translateZ(0) scale(1.03);
+    will-change: transform;
     transition: background-image 0.35s ease, filter 0.2s ease;
     pointer-events: none;
   }
   #bg-overlay {
     position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
     inset: 0;
     z-index: 1;
     background: rgba(11, 13, 18, var(--bg-overlay-alpha));
@@ -77,6 +89,7 @@
     position: relative;
     z-index: 2;
     height: 100vh;
+    height: 100dvh;
     flex-direction: column;
     overflow: hidden;
   }
@@ -1405,8 +1418,7 @@ const DEFAULT_PROMPTS = [{"id": "prm_style_ancient", "name": "文风 · 半白�
 // 默认内置的去水印高清 WebP 背景图
 // DEFAULT_PORTAL_BG 与 DEFAULT_EMPEROR_BG 将由构建工具在脚本前置注入
 
-let currentActiveView = 'portal';
-  document.title = '霜酱之文游万卷 · 万卷天机总枢'; // 'portal' | 'emperor2'
+let currentActiveView = 'portal'; // 'portal' | 'emperor2'
 
 function initPortalAndGameView() {
   // 检查帝成2是否有默认背景，若无则初始化为 p2 玉兰窗棂
@@ -1419,15 +1431,19 @@ function initPortalAndGameView() {
   if (!gameState.portalSettings) {
     gameState.portalSettings = {
       bgUrl: DEFAULT_PORTAL_BG,
-      dim: 40,
+      dim: 42,
       blur: 0
     };
   } else if (!gameState.portalSettings.bgUrl) {
     gameState.portalSettings.bgUrl = DEFAULT_PORTAL_BG;
   }
 
-  // 严格默认呈现大厅视图，只有玩家点击卡片后方可进入游玩
-  showPortalView(false);
+  // 恢复之前停留在哪个视窗
+  if (currentActiveView === 'emperor2') {
+    enterWorldGame('emperor2', false);
+  } else {
+    showPortalView(false);
+  }
   updatePortalApiDot();
 }
 
@@ -1435,6 +1451,7 @@ function initPortalAndGameView() {
 function showPortalView(animate = true) {
   currentActiveView = 'portal';
   document.title = '霜酱之文游万卷 · 万卷天机总枢';
+
   const portalEl = document.getElementById('portal-shell');
   const appEl = document.getElementById('app-shell');
   const bgLayer = document.getElementById('bg-layer');
@@ -1456,10 +1473,13 @@ function showPortalView(animate = true) {
   }
 
   // 应用大厅遮罩和模糊度
-  document.documentElement.style.setProperty('--bg-overlay-alpha', ((gameState.portalSettings.dim ?? 40) / 100).toString());
+  document.documentElement.style.setProperty('--bg-overlay-alpha', ((gameState.portalSettings.dim ?? 42) / 100).toString());
   document.documentElement.style.setProperty('--bg-blur', (gameState.portalSettings.blur ?? 0) + 'px');
 
   updatePortalApiDot();
+  if (typeof saveToLocalStorage === 'function') {
+    saveToLocalStorage();
+  }
 }
 
 // 进入特定文游 (必须玩家主动点击按钮触发)
@@ -1485,8 +1505,10 @@ function enterWorldGame(gameId, animate = true) {
 
   // 应用帝成2专属背景 p2
   applySettingsToUI();
-  // 确保进入游戏时重新渲染对话消息
+  // 确保进入游戏时重新渲染对话消息并刷新计数
   renderMessages();
+  if (typeof updateContextCounter === 'function') updateContextCounter();
+  if (typeof updateSidebarBadges === 'function') updateSidebarBadges();
 
   // 自动平滑滚动到底部
   setTimeout(() => {
@@ -1494,7 +1516,13 @@ function enterWorldGame(gameId, animate = true) {
     if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
   }, 50);
 
-  showToast('已步入帝成2世界，圣躬万安！');
+  if (animate) {
+    showToast('已步入帝成2世界，圣躬万安！');
+  }
+
+  if (typeof saveToLocalStorage === 'function') {
+    saveToLocalStorage();
+  }
 }
 
 // 返回文游总枢大厅
@@ -1507,7 +1535,7 @@ function returnToPortal() {
 function updatePortalApiDot() {
   const dot = document.getElementById('portal-api-dot');
   if (!dot) return;
-  if (gameState.api.apiKey && gameState.api.baseUrl) {
+  if (gameState.api && gameState.api.apiKey && gameState.api.baseUrl) {
     dot.style.backgroundColor = '#22c55e'; // 绿
   } else {
     dot.style.backgroundColor = '#ef4444'; // 红
@@ -1830,96 +1858,276 @@ const API_PRESETS = {
 };
 
 // ==================== 初始化与持久化 ====================
-window.addEventListener('DOMContentLoaded', () => {
-  loadFromLocalStorage();
-  applySettingsToUI();
-  renderCustomPresets();
-  renderPromptsList();
-  renderLorebookList();
-  renderMessages();
-  updateContextCounter();
-  checkApiStatus();
-  initPortalAndGameView();
-  initSavedCustomFonts();
+window.addEventListener('DOMContentLoaded', async () => {
+  await initIndexedDB();
+  await loadFromLocalStorage();
+  const safeRun = (name, fn) => {
+    try { fn(); } catch (err) { console.error(`[Init:${name}]`, err); }
+  };
+  safeRun('applySettingsToUI', applySettingsToUI);
+  safeRun('renderCustomPresets', renderCustomPresets);
+  safeRun('renderPromptsList', renderPromptsList);
+  safeRun('renderLorebookList', renderLorebookList);
+  safeRun('renderMessages', renderMessages);
+  safeRun('updateContextCounter', updateContextCounter);
+  safeRun('checkApiStatus', checkApiStatus);
+  safeRun('initPortalAndGameView', initPortalAndGameView);
+  safeRun('initSavedCustomFonts', initSavedCustomFonts);
 });
 
-function saveToLocalStorage() {
-  try {
-    // 制作纯净的轻量克隆，防止超大 Base64 背景撑爆移动端 LocalStorage 配额
-    const cleanState = JSON.parse(JSON.stringify(gameState));
-    
-    // 如果是内置的默认大图，不冗余写入存储
-    if (cleanState.settings && cleanState.settings.customBgUrl === DEFAULT_EMPEROR_BG) {
-      cleanState.settings.customBgUrl = '__DEFAULT__';
-    }
-    if (cleanState.portalSettings && cleanState.portalSettings.bgUrl === DEFAULT_PORTAL_BG) {
-      cleanState.portalSettings.bgUrl = '__DEFAULT__';
-    }
+// ==================== 终极持久化引擎 (IndexedDB + LocalStorage 双引擎互备) ====================
 
-    localStorage.setItem('EMPEROR2_GAME_SAVE_V2', JSON.stringify(cleanState));
-  } catch(e) {
-    console.warn('存储到 localStorage 失败，自动启动降级存储:', e);
-    // 降级兜底：剥离所有可能的自定义图片数据，优先保障对话历史和设置绝对不丢失
-    try {
-      const fallbackState = JSON.parse(JSON.stringify(gameState));
-      if (fallbackState.settings) {
-        fallbackState.settings.customBgUrl = '';
-        fallbackState.settings.customFontData = '';
-      }
-      if (fallbackState.portalSettings) {
-        fallbackState.portalSettings.bgUrl = '';
-      }
-      localStorage.setItem('EMPEROR2_GAME_SAVE_V2', JSON.stringify(fallbackState));
-    } catch(err2) {
-      console.error('致命写入失败:', err2);
+const DB_NAME = 'Emperor2DB_v1';
+const STORE_NAME = 'gameStateStore';
+let dbInstance = null;
+
+// 安全的深合并函数（数组直接覆盖，普通对象递归合并，绝不丢失字段）
+function deepMerge(target, source) {
+  if (!source || typeof source !== 'object') return target;
+  const output = Object.assign({}, target);
+  for (const key of Object.keys(source)) {
+    const srcVal = source[key];
+    const tgtVal = target ? target[key] : undefined;
+    if (
+      srcVal &&
+      typeof srcVal === 'object' &&
+      !Array.isArray(srcVal) &&
+      tgtVal &&
+      typeof tgtVal === 'object' &&
+      !Array.isArray(tgtVal)
+    ) {
+      output[key] = deepMerge(tgtVal, srcVal);
+    } else if (srcVal !== undefined) {
+      output[key] = srcVal;
     }
   }
+  return output;
 }
 
-function loadFromLocalStorage() {
-  const saved = localStorage.getItem('EMPEROR2_GAME_SAVE_V2');
-  if (saved) {
+// 初始化 IndexedDB 数据库（现代浏览器最可靠的无限制永久存储）
+function initIndexedDB() {
+  return new Promise((resolve) => {
+    if (!window.indexedDB) {
+      resolve(null);
+      return;
+    }
     try {
-      const parsed = JSON.parse(saved);
-      gameState = deepMerge(gameState, parsed);
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      request.onsuccess = (e) => {
+        dbInstance = e.target.result;
+        resolve(dbInstance);
+      };
+      request.onerror = () => {
+        resolve(null);
+      };
+    } catch(err) {
+      resolve(null);
+    }
+  });
+}
+
+// 写入 IndexedDB
+function writeIndexedDB(key, data) {
+  if (!dbInstance) return;
+  try {
+    const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    store.put(data, key);
+  } catch(e) {}
+}
+
+// 读取 IndexedDB
+function readIndexedDB(key) {
+  return new Promise((resolve) => {
+    if (!dbInstance) {
+      resolve(null);
+      return;
+    }
+    try {
+      const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
     } catch(e) {
-      console.error('加载本地存档异常:', e);
+      resolve(null);
+    }
+  });
+}
+
+// 安全序列化 state：剥离超大默认 Base64 图，保留自定义小图与全部对话/设置
+function getCleanGameStateForStorage(forIndexedDB = false) {
+  const s = gameState.settings || {};
+  const ps = gameState.portalSettings || { bgUrl: DEFAULT_PORTAL_BG, dim: 42, blur: 0 };
+
+  let savedBgUrl = s.customBgUrl || '';
+  if (savedBgUrl === DEFAULT_EMPEROR_BG) {
+    savedBgUrl = '__DEFAULT__';
+  } else if (!forIndexedDB && savedBgUrl.startsWith('data:') && savedBgUrl.length > 200000) {
+    // LocalStorage 容量有限，超大本地上传图仅保存在 IndexedDB
+    savedBgUrl = '__IDB_ONLY__';
+  }
+
+  let savedPortalBgUrl = ps.bgUrl || '';
+  if (savedPortalBgUrl === DEFAULT_PORTAL_BG) {
+    savedPortalBgUrl = '__DEFAULT__';
+  } else if (!forIndexedDB && savedPortalBgUrl.startsWith('data:') && savedPortalBgUrl.length > 200000) {
+    savedPortalBgUrl = '__IDB_ONLY__';
+  }
+
+  return {
+    api: gameState.api,
+    apiPresets: gameState.apiPresets || [],
+    guidance: gameState.guidance,
+    memory: gameState.memory,
+    settings: Object.assign({}, s, {
+      customBgUrl: savedBgUrl,
+      customFontData: forIndexedDB ? (s.customFontData || '') : ''
+    }),
+    portalSettings: {
+      bgUrl: savedPortalBgUrl,
+      dim: ps.dim ?? 42,
+      blur: ps.blur ?? 0
+    },
+    prompts: gameState.prompts || [],
+    knowledges: (gameState.knowledges || []).map(k => ({
+      id: k.id,
+      name: k.name,
+      type: k.type,
+      keys: k.keys,
+      content: k.content,
+      enabled: k.enabled,
+      finishRule: k.finishRule || '',
+      date: k.date || '',
+      forceTrigger: !!k.forceTrigger
+    })),
+    messages: gameState.messages || [],
+    activeView: currentActiveView || 'portal',
+    savedAt: Date.now()
+  };
+}
+
+// 保存存档：同时向 LocalStorage 与 IndexedDB 双写
+function saveToLocalStorage() {
+  const lsState = getCleanGameStateForStorage(false);
+  const idbState = getCleanGameStateForStorage(true);
+
+  // 1. 写入 LocalStorage
+  try {
+    localStorage.setItem('EMPEROR2_GAME_SAVE_V2', JSON.stringify(lsState));
+  } catch(e) {
+    try {
+      // 降级只存核心数据（对话 + API + 记忆 + 设置）
+      const minState = {
+        messages: gameState.messages || [],
+        api: gameState.api,
+        apiPresets: gameState.apiPresets || [],
+        guidance: gameState.guidance,
+        memory: gameState.memory,
+        activeView: currentActiveView || 'portal',
+        savedAt: Date.now()
+      };
+      localStorage.setItem('EMPEROR2_GAME_SAVE_V2', JSON.stringify(minState));
+    } catch(e2) {
+      console.warn('LocalStorage 写入失败:', e2);
     }
   }
 
-  // 还原默认背景图标识
-  if (!gameState.settings.customBgUrl || gameState.settings.customBgUrl === '__DEFAULT__') {
+  // 2. 写入 IndexedDB（大容量永久不丢）
+  writeIndexedDB('save_data', idbState);
+}
+
+// 加载存档：综合比对 LocalStorage 与 IndexedDB，优先恢复最新且完整的存档
+async function loadFromLocalStorage() {
+  let lsData = null;
+  let idbData = null;
+
+  try {
+    const raw = localStorage.getItem('EMPEROR2_GAME_SAVE_V2');
+    if (raw) lsData = JSON.parse(raw);
+  } catch(e) {
+    console.warn('读取 LocalStorage 异常:', e);
+  }
+
+  try {
+    idbData = await readIndexedDB('save_data');
+  } catch(e) {
+    console.warn('读取 IndexedDB 异常:', e);
+  }
+
+  // 选择较新或有有效数据的那份存档
+  let loadedData = null;
+  if (lsData && idbData) {
+    const lsTime = lsData.savedAt || 0;
+    const idbTime = idbData.savedAt || 0;
+    loadedData = (idbTime >= lsTime) ? idbData : lsData;
+  } else {
+    loadedData = idbData || lsData;
+  }
+
+  let hasValidMessages = false;
+  if (loadedData && typeof loadedData === 'object') {
+    try {
+      gameState = deepMerge(gameState, loadedData);
+      if (Array.isArray(loadedData.messages) && loadedData.messages.length > 0) {
+        gameState.messages = loadedData.messages;
+        hasValidMessages = true;
+      }
+      if (loadedData.activeView) {
+        currentActiveView = loadedData.activeView;
+      }
+    } catch(e) {
+      console.error('合并存档数据异常:', e);
+    }
+  }
+
+  // 如果背景图是 __IDB_ONLY__，尝试从 IndexedDB 补回
+  if (gameState.settings.customBgUrl === '__IDB_ONLY__') {
+    gameState.settings.customBgUrl = (idbData && idbData.settings && idbData.settings.customBgUrl && idbData.settings.customBgUrl !== '__IDB_ONLY__')
+      ? idbData.settings.customBgUrl
+      : DEFAULT_EMPEROR_BG;
+  }
+  if (gameState.portalSettings && gameState.portalSettings.bgUrl === '__IDB_ONLY__') {
+    gameState.portalSettings.bgUrl = (idbData && idbData.portalSettings && idbData.portalSettings.bgUrl && idbData.portalSettings.bgUrl !== '__IDB_ONLY__')
+      ? idbData.portalSettings.bgUrl
+      : DEFAULT_PORTAL_BG;
+  }
+
+  // 还原默认背景图（兼容旧存档损坏值或被截断的 data: URL）
+  const curBg = gameState.settings.customBgUrl;
+  if (!curBg || curBg === '__DEFAULT__' || (curBg.startsWith('data:') && curBg.length <= 1005)) {
     gameState.settings.customBgUrl = DEFAULT_EMPEROR_BG;
   }
   if (!gameState.portalSettings) {
-    gameState.portalSettings = { bgUrl: DEFAULT_PORTAL_BG, dim: 40, blur: 0 };
-  } else if (!gameState.portalSettings.bgUrl || gameState.portalSettings.bgUrl === '__DEFAULT__') {
-    gameState.portalSettings.bgUrl = DEFAULT_PORTAL_BG;
+    gameState.portalSettings = { bgUrl: DEFAULT_PORTAL_BG, dim: 42, blur: 0 };
+  } else {
+    const curPortalBg = gameState.portalSettings.bgUrl;
+    if (!curPortalBg || curPortalBg === '__DEFAULT__' || (curPortalBg.startsWith('data:') && curPortalBg.length <= 1005)) {
+      gameState.portalSettings.bgUrl = DEFAULT_PORTAL_BG;
+    }
   }
 
-  // 确保自建预设数组存在
-  if (!Array.isArray(gameState.apiPresets)) {
-    gameState.apiPresets = [];
-  }
-
-  // 若知识库为空，从初始数据加载
+  if (!Array.isArray(gameState.apiPresets)) gameState.apiPresets = [];
   if (!gameState.knowledges || gameState.knowledges.length === 0) {
     gameState.knowledges = JSON.parse(JSON.stringify(DEFAULT_WORLD_DATA.knowledges));
   }
-
-  // 若提示词库为空，从预设加载
   if (!gameState.prompts || gameState.prompts.length === 0) {
     gameState.prompts = JSON.parse(JSON.stringify(DEFAULT_PROMPTS));
   }
 
-  // 若消息为空，载入开局剧情
-  if (!gameState.messages || gameState.messages.length === 0) {
+  // 若没有有效对话，载入开局剧情
+  if (!hasValidMessages || !gameState.messages || gameState.messages.length === 0) {
     initStartStory();
   }
 
   fillSettingsToForms();
 }
-
 
 function initStartStory() {
   gameState.messages = [
@@ -1933,7 +2141,7 @@ function initStartStory() {
 }
 
 function resetGame() {
-  if (confirm('确认要重置天下大局、重新登基开局吗？当前对话记录与短期锦囊将被清空，但您的设置与世界书配置将保留。')) {
+  if (confirm('确认要重置天下大局、重新登基开局吗？当前对话记录将被清空，但您的设置与世界书配置将保留。')) {
     gameState.messages = [];
     gameState.memory.summary = '';
     gameState.guidance.shortTerm = '';
@@ -1945,6 +2153,30 @@ function resetGame() {
   }
 }
 
+// 安全 Markdown 解析器（防 marked 库加载失败白屏）
+function safeParseMarkdown(content) {
+  if (!content) return '';
+  try {
+    if (window.marked && typeof window.marked.parse === 'function') {
+      return window.marked.parse(content);
+    }
+  } catch(e) {}
+
+  // 兜底极简解析器
+  let s = content
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  s = s.replace(/### (.*?)\n/g, '<h3 class="text-amber-200 font-bold my-2 text-base">$1</h3>');
+  s = s.replace(/## (.*?)\n/g, '<h2 class="text-amber-200 font-bold my-2 text-lg">$1</h2>');
+  s = s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  s = s.replace(/---/g, '<hr class="my-3 border-stone-700"/>');
+  s = s.split('\n\n').map(p => `<p class="mb-2 leading-relaxed">${p.replace(/\n/g, '<br/>')}</p>`).join('');
+  return s;
+}
+
+
 function showToast(msg) {
   const box = document.getElementById('toast-box');
   if (!box) return;
@@ -1952,7 +2184,7 @@ function showToast(msg) {
   t.className = 'toast-item';
   t.textContent = msg;
   box.appendChild(t);
-  setTimeout(() => { t.remove(); }, 2500);
+  setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, 2500);
 }
 
 // ==================== 模态框通用控制 ====================
@@ -2254,12 +2486,12 @@ function saveApiSettings() {
 }
 
 function checkApiStatus() {
-  const dot = document.getElementById('api-status-dot');
-  if (gameState.api.apiKey && gameState.api.baseUrl) {
-    dot.style.backgroundColor = '#22c55e'; // 绿色
-  } else {
-    dot.style.backgroundColor = '#ef4444'; // 红色
-  }
+  const isOk = !!(gameState.api.apiKey && gameState.api.baseUrl);
+  const color = isOk ? '#22c55e' : '#ef4444';
+  ['api-status-dot', 'sidebar-api-dot', 'header-sidebar-dot', 'portal-api-dot'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.backgroundColor = color;
+  });
 }
 
 async function testConnection(type) {
@@ -2552,9 +2784,13 @@ function renderPromptsList() {
     return p.category === currentPromptCat;
   });
 
-  document.getElementById('prompt-active-count').textContent = enabledCount;
-  document.getElementById('prompts-enabled-stat').textContent = enabledCount;
-  document.getElementById('prompts-total-stat').textContent = gameState.prompts.length;
+  const activeCountEl = document.getElementById('prompt-active-count');
+  if (activeCountEl) activeCountEl.textContent = enabledCount;
+  const enabledStatEl = document.getElementById('prompts-enabled-stat');
+  if (enabledStatEl) enabledStatEl.textContent = enabledCount;
+  const totalStatEl = document.getElementById('prompts-total-stat');
+  if (totalStatEl) totalStatEl.textContent = gameState.prompts.length;
+  if (typeof updateSidebarBadges === 'function') updateSidebarBadges();
 
   if (filtered.length === 0) {
     container.innerHTML = `<div class="text-center py-8 text-stone-500 text-xs">当前分类下暂无提示词条目，可点击上方“新增提示词”创建。</div>`;
@@ -2766,13 +3002,21 @@ function renderLorebookList() {
     if (k.enabled) activeCount++;
   });
 
-  document.getElementById('lore-badge-all').textContent = gameState.knowledges.length;
-  document.getElementById('lore-badge-constant').textContent = countConstant;
-  document.getElementById('lore-badge-dynamic').textContent = countDynamic;
-  document.getElementById('lore-badge-event').textContent = countEvent;
-  document.getElementById('lorebook-count').textContent = gameState.knowledges.length;
-  document.getElementById('lorebook-total-active').textContent = activeCount;
-  document.getElementById('lorebook-total-all').textContent = gameState.knowledges.length;
+  const elAll = document.getElementById('lore-badge-all');
+  if (elAll) elAll.textContent = gameState.knowledges.length;
+  const elConst = document.getElementById('lore-badge-constant');
+  if (elConst) elConst.textContent = countConstant;
+  const elDyn = document.getElementById('lore-badge-dynamic');
+  if (elDyn) elDyn.textContent = countDynamic;
+  const elEvt = document.getElementById('lore-badge-event');
+  if (elEvt) elEvt.textContent = countEvent;
+  const elLoreCount = document.getElementById('lorebook-count');
+  if (elLoreCount) elLoreCount.textContent = gameState.knowledges.length;
+  const elTotalActive = document.getElementById('lorebook-total-active');
+  if (elTotalActive) elTotalActive.textContent = activeCount;
+  const elTotalAll = document.getElementById('lorebook-total-all');
+  if (elTotalAll) elTotalAll.textContent = gameState.knowledges.length;
+  if (typeof updateSidebarBadges === 'function') updateSidebarBadges();
 
   const filtered = gameState.knowledges.filter(k => {
     if (currentLoreTab !== 'all' && k.type !== currentLoreTab) return false;
@@ -3231,15 +3475,17 @@ function applySettingsToUI() {
   const s = gameState.settings;
   const bgLayer = document.getElementById('bg-layer');
 
-  if (s.customBgUrl) {
-    bgLayer.className = '';
-    bgLayer.style.backgroundImage = `url('${s.customBgUrl}')`;
-  } else {
-    bgLayer.style.backgroundImage = '';
-    bgLayer.className = s.bgPreset || 'preset-bg-palace';
+  if (bgLayer) {
+    if (s.customBgUrl) {
+      bgLayer.className = '';
+      bgLayer.style.backgroundImage = `url('${s.customBgUrl}')`;
+    } else {
+      bgLayer.style.backgroundImage = '';
+      bgLayer.className = s.bgPreset || 'preset-bg-palace';
+    }
   }
 
-  document.documentElement.style.setProperty('--bg-overlay-alpha', ((s.bgDim ?? 72) / 100).toString());
+  document.documentElement.style.setProperty('--bg-overlay-alpha', ((s.bgDim ?? 42) / 100).toString());
   document.documentElement.style.setProperty('--bg-blur', (s.bgBlur ?? 2) + 'px');
   document.documentElement.style.setProperty('--bubble-alpha', ((s.bubbleAlpha ?? 90) / 100).toString());
   document.body.setAttribute('data-theme', s.theme || 'gold');
@@ -3275,16 +3521,27 @@ function fillSettingsToForms() {
   document.getElementById('auto-summary-threshold').value = gameState.memory.autoSummaryThreshold || 20;
 
   const s = gameState.settings;
-  document.getElementById('setting-bg-url').value = s.customBgUrl || '';
-  document.getElementById('setting-bg-dim').value = s.bgDim ?? 72;
-  document.getElementById('val-bg-dim').textContent = (s.bgDim ?? 72) + '%';
-  document.getElementById('setting-bg-blur').value = s.bgBlur ?? 2;
-  document.getElementById('val-bg-blur').textContent = (s.bgBlur ?? 2) + 'px';
-  document.getElementById('setting-bubble-alpha').value = s.bubbleAlpha ?? 90;
-  document.getElementById('val-bubble-alpha').textContent = (s.bubbleAlpha ?? 90) + '%';
-  if (s.fontSize) document.getElementById('setting-font-size').value = s.fontSize;
-  if (s.lineHeight) document.getElementById('setting-line-height').value = s.lineHeight;
-  if (s.fontFamily) document.getElementById('setting-font-family').value = s.fontFamily;
+  const bgUrlInput = document.getElementById('setting-bg-url');
+  if (bgUrlInput) {
+    bgUrlInput.value = (s.customBgUrl && s.customBgUrl !== DEFAULT_EMPEROR_BG && !s.customBgUrl.startsWith('data:')) ? s.customBgUrl : '';
+  }
+  const bgDimVal = s.bgDim ?? 42;
+  const bgDimEl = document.getElementById('setting-bg-dim');
+  if (bgDimEl) bgDimEl.value = bgDimVal;
+  const valBgDimEl = document.getElementById('val-bg-dim');
+  if (valBgDimEl) valBgDimEl.textContent = bgDimVal + '%';
+  const bgBlurEl = document.getElementById('setting-bg-blur');
+  if (bgBlurEl) bgBlurEl.value = s.bgBlur ?? 2;
+  const valBgBlurEl = document.getElementById('val-bg-blur');
+  if (valBgBlurEl) valBgBlurEl.textContent = (s.bgBlur ?? 2) + 'px';
+  const bubbleAlphaEl = document.getElementById('setting-bubble-alpha');
+  if (bubbleAlphaEl) bubbleAlphaEl.value = s.bubbleAlpha ?? 90;
+  const valBubbleAlphaEl = document.getElementById('val-bubble-alpha');
+  if (valBubbleAlphaEl) valBubbleAlphaEl.textContent = (s.bubbleAlpha ?? 90) + '%';
+  if (s.fontSize && document.getElementById('setting-font-size')) document.getElementById('setting-font-size').value = s.fontSize;
+  if (s.lineHeight && document.getElementById('setting-line-height')) document.getElementById('setting-line-height').value = s.lineHeight;
+  if (s.fontFamily && document.getElementById('setting-font-family')) document.getElementById('setting-font-family').value = s.fontFamily;
+  if (s.customFontUrl && document.getElementById('setting-font-url')) document.getElementById('setting-font-url').value = s.customFontUrl;
 }
 
 // ==================== 7. 消息对话核心、编辑与重Roll机制 ====================
@@ -3303,7 +3560,7 @@ function renderMessages() {
     card.className = `flex flex-col ${isUser ? 'items-end' : 'items-start'} group w-full`;
 
     // 解析 markdown
-    let renderedContent = marked.parse(msg.content);
+    let renderedContent = safeParseMarkdown(msg.content);
 
     // 如果是第一条助手消息（开场白），在底部附加大典交互控制台卡片
     if (isFirst && isAssistant) {
@@ -3705,7 +3962,7 @@ async function runAiInference(assistantMsgObj) {
             const listEl = document.getElementById('messages-list');
             const lastMsgEl = listEl.lastElementChild?.querySelector('.prose-emperor');
             if (lastMsgEl) {
-              lastMsgEl.innerHTML = marked.parse(assistantMsgObj.content);
+              lastMsgEl.innerHTML = safeParseMarkdown(assistantMsgObj.content);
               const scrollEl = document.getElementById('messages-container');
               scrollEl.scrollTop = scrollEl.scrollHeight;
             }
