@@ -1485,6 +1485,8 @@ function enterWorldGame(gameId, animate = true) {
 
   // 应用帝成2专属背景 p2
   applySettingsToUI();
+  // 确保进入游戏时重新渲染对话消息
+  renderMessages();
 
   // 自动平滑滚动到底部
   setTimeout(() => {
@@ -1770,7 +1772,7 @@ let gameState = {
     theme: 'gold',
     bgPreset: 'preset-bg-palace',
     customBgUrl: '',
-    bgDim: 72,
+    bgDim: 42,
     bgBlur: 2,
     fontSize: '15px',
     lineHeight: '1.85',
@@ -1841,6 +1843,39 @@ window.addEventListener('DOMContentLoaded', () => {
   initSavedCustomFonts();
 });
 
+function saveToLocalStorage() {
+  try {
+    // 制作纯净的轻量克隆，防止超大 Base64 背景撑爆移动端 LocalStorage 配额
+    const cleanState = JSON.parse(JSON.stringify(gameState));
+    
+    // 如果是内置的默认大图，不冗余写入存储
+    if (cleanState.settings && cleanState.settings.customBgUrl === DEFAULT_EMPEROR_BG) {
+      cleanState.settings.customBgUrl = '__DEFAULT__';
+    }
+    if (cleanState.portalSettings && cleanState.portalSettings.bgUrl === DEFAULT_PORTAL_BG) {
+      cleanState.portalSettings.bgUrl = '__DEFAULT__';
+    }
+
+    localStorage.setItem('EMPEROR2_GAME_SAVE_V2', JSON.stringify(cleanState));
+  } catch(e) {
+    console.warn('存储到 localStorage 失败，自动启动降级存储:', e);
+    // 降级兜底：剥离所有可能的自定义图片数据，优先保障对话历史和设置绝对不丢失
+    try {
+      const fallbackState = JSON.parse(JSON.stringify(gameState));
+      if (fallbackState.settings) {
+        fallbackState.settings.customBgUrl = '';
+        fallbackState.settings.customFontData = '';
+      }
+      if (fallbackState.portalSettings) {
+        fallbackState.portalSettings.bgUrl = '';
+      }
+      localStorage.setItem('EMPEROR2_GAME_SAVE_V2', JSON.stringify(fallbackState));
+    } catch(err2) {
+      console.error('致命写入失败:', err2);
+    }
+  }
+}
+
 function loadFromLocalStorage() {
   const saved = localStorage.getItem('EMPEROR2_GAME_SAVE_V2');
   if (saved) {
@@ -1850,6 +1885,16 @@ function loadFromLocalStorage() {
     } catch(e) {
       console.error('加载本地存档异常:', e);
     }
+  }
+
+  // 还原默认背景图标识
+  if (!gameState.settings.customBgUrl || gameState.settings.customBgUrl === '__DEFAULT__') {
+    gameState.settings.customBgUrl = DEFAULT_EMPEROR_BG;
+  }
+  if (!gameState.portalSettings) {
+    gameState.portalSettings = { bgUrl: DEFAULT_PORTAL_BG, dim: 40, blur: 0 };
+  } else if (!gameState.portalSettings.bgUrl || gameState.portalSettings.bgUrl === '__DEFAULT__') {
+    gameState.portalSettings.bgUrl = DEFAULT_PORTAL_BG;
   }
 
   // 确保自建预设数组存在
@@ -1875,23 +1920,6 @@ function loadFromLocalStorage() {
   fillSettingsToForms();
 }
 
-function deepMerge(target, source) {
-  for (const key of Object.keys(source)) {
-    if (source[key] instanceof Object && !Array.isArray(source[key]) && key in target) {
-      Object.assign(source[key], deepMerge(target[key], source[key]));
-    }
-  }
-  Object.assign(target || {}, source);
-  return target;
-}
-
-function saveToLocalStorage() {
-  try {
-    localStorage.setItem('EMPEROR2_GAME_SAVE_V2', JSON.stringify(gameState));
-  } catch(e) {
-    console.warn('存储到 localStorage 失败，可能图片或存档数据过大:', e);
-  }
-}
 
 function initStartStory() {
   gameState.messages = [
