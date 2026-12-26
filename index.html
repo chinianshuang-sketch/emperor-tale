@@ -276,73 +276,73 @@
 <div id="bg-overlay"></div>
 <div id="toast-box"></div>
 <!-- ==================== 1. 文游总枢 · 门户大厅入口 (Portal Shell) ==================== -->
-<div id="portal-shell" class="relative z-10 min-h-screen flex flex-col justify-between p-4 md:p-8 select-none overflow-x-hidden">
+<div id="portal-shell" class="relative z-10 min-h-screen flex flex-col justify-between p-3 sm:p-6 md:p-8 select-none overflow-x-hidden">
   
-  <!-- 入口大厅顶部顶栏 -->
-  <header class="flex items-center justify-between pb-5 border-b border-white/10 backdrop-blur-md px-4 py-3 rounded-2xl bg-black/30 shadow-2xl">
-    <div class="flex items-center gap-3.5">
-      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-900/80 via-slate-800 to-blue-950/80 border border-blue-300/40 flex items-center justify-center shadow-lg shadow-blue-950/50 flex-shrink-0 backdrop-blur-sm">
-        <span class="font-title text-2xl text-blue-200">卷</span>
+  <!-- 入口大厅顶部顶栏 (全面适配移动端/防挤压换行) -->
+  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 pt-2 border-b border-white/10 backdrop-blur-md px-3.5 py-3 rounded-2xl bg-black/35 shadow-2xl">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-900/80 via-slate-800 to-blue-950/80 border border-blue-300/40 flex items-center justify-center shadow-lg shadow-blue-950/50 flex-shrink-0 backdrop-blur-sm">
+        <span class="font-title text-xl text-blue-200">卷</span>
       </div>
-      <div>
-        <div class="flex items-center gap-2.5">
-          <h1 class="text-base md:text-lg font-bold tracking-widest text-slate-100 font-serif">万卷天机 · 文游总枢</h1>
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-400/30 font-medium">Interactive Tale Hub</span>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-base sm:text-lg font-bold tracking-wider text-slate-100 font-serif whitespace-nowrap">万卷天机 · 文游总枢</h1>
+          <span class="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/15 text-blue-300 border border-blue-400/30 font-medium whitespace-nowrap">Tale Hub</span>
         </div>
-        <p class="text-[11px] text-slate-300/80 tracking-wide mt-0.5">一念一乾坤 · 沉浸式 AI 文字游戏世界中枢</p>
+        <p class="text-[11px] text-slate-300/80 tracking-wide mt-0.5 truncate hidden sm:block">一念一乾坤 · 沉浸式 AI 文字游戏世界中枢</p>
       </div>
     </div>
 
-    <!-- 入口右侧操作按钮 -->
-    <div class="flex items-center gap-2">
-      <button onclick="openModal('modal-api')" class="px-3.5 py-1.5 text-xs rounded-xl border border-white/15 hover:border-amber-400/60 bg-black/40 hover:bg-black/60 text-slate-200 transition flex items-center gap-2 backdrop-blur-md shadow-sm">
+    <!-- 入口操作按钮组 (手机端自适应平铺，绝不挤压) -->
+    <div class="flex items-center gap-2 self-end sm:self-auto flex-wrap">
+      <button onclick="openModal('modal-api')" class="px-3 py-1.5 text-xs rounded-xl border border-white/15 hover:border-amber-400/60 bg-black/40 hover:bg-black/60 text-slate-200 transition flex items-center gap-1.5 backdrop-blur-md shadow-sm whitespace-nowrap">
         <span class="w-2 h-2 rounded-full" id="portal-api-dot" style="background-color: #ef4444;"></span>
-        <span class="font-medium">全局 API</span>
+        <span>全局 API</span>
       </button>
 
-      <button onclick="openModal('modal-portal-settings')" class="px-3.5 py-1.5 text-xs rounded-xl border border-white/15 hover:border-blue-400/60 bg-black/40 hover:bg-black/60 text-slate-200 transition flex items-center gap-1.5 backdrop-blur-md shadow-sm">
+      <button onclick="openModal('modal-portal-settings')" class="px-3 py-1.5 text-xs rounded-xl border border-white/15 hover:border-blue-400/60 bg-black/40 hover:bg-black/60 text-slate-200 transition flex items-center gap-1.5 backdrop-blur-md shadow-sm whitespace-nowrap">
         <span>⚙️ 大厅设置</span>
       </button>
 
-      <button onclick="openModal('modal-archive')" class="px-3.5 py-1.5 text-xs rounded-xl border border-white/15 hover:border-emerald-400/60 bg-black/40 hover:bg-black/60 text-slate-200 transition flex items-center gap-1.5 backdrop-blur-md shadow-sm">
+      <button onclick="openModal('modal-archive')" class="px-3 py-1.5 text-xs rounded-xl border border-white/15 hover:border-emerald-400/60 bg-black/40 hover:bg-black/60 text-slate-200 transition flex items-center gap-1.5 backdrop-blur-md shadow-sm whitespace-nowrap">
         <span>💾 起居总档</span>
       </button>
     </div>
   </header>
 
   <!-- 入口核心主体：文游画卷展廊 -->
-  <main class="flex-1 my-8 md:my-14 flex flex-col justify-center max-w-5xl w-full mx-auto">
-    <div class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-3 px-2">
+  <main class="flex-1 my-6 sm:my-10 md:my-12 flex flex-col justify-center max-w-5xl w-full mx-auto">
+    <div class="mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
       <div>
-        <div class="text-[11px] font-bold tracking-widest text-blue-300 uppercase mb-1">Archived Worlds</div>
-        <h2 class="text-xl md:text-2xl font-bold text-white font-serif flex items-center gap-2.5">
+        <div class="text-[10px] font-bold tracking-widest text-blue-300 uppercase mb-0.5">Archived Worlds</div>
+        <h2 class="text-lg sm:text-2xl font-bold text-white font-serif flex items-center gap-2">
           <span>现存世界画卷</span>
           <span class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-normal">已启载 1 卷</span>
         </h2>
       </div>
-      <p class="text-xs text-slate-300/80 max-w-md">
+      <p class="text-xs text-slate-300/80 max-w-md hidden sm:block">
         选择想要涉足的文游位面，大模型将根据专属的世界书法则与起居记事，即刻展开独立推演。
       </p>
     </div>
 
     <!-- 文游卡片网格 (双卡片大气排布) -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-7">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
       
       <!-- 1. 核心文游：皇帝成长计划2 -->
-      <div class="group relative rounded-3xl overflow-hidden border border-amber-500/40 bg-gradient-to-b from-[#181a24]/90 to-[#10121a]/95 backdrop-blur-xl shadow-2xl hover:shadow-amber-500/20 hover:border-amber-400 transition-all duration-300 flex flex-col">
+      <div class="group relative rounded-2xl sm:rounded-3xl overflow-hidden border border-amber-500/40 bg-gradient-to-b from-[#181a24]/90 to-[#10121a]/95 backdrop-blur-xl shadow-2xl hover:shadow-amber-500/20 hover:border-amber-400 transition-all duration-300 flex flex-col">
         <!-- 顶部装饰发光条 -->
         <div class="h-1.5 bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-700 w-full"></div>
         
-        <div class="p-6 md:p-7 flex-1 flex flex-col justify-between space-y-4">
+        <div class="p-5 sm:p-7 flex-1 flex flex-col justify-between space-y-4">
           <div>
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-[10px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold tracking-wider">
+            <div class="flex items-center justify-between mb-2 sm:mb-3">
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold tracking-wider">
                 👑 宫廷政略 · 殿宇情深
               </span>
               <span class="text-[11px] text-stone-400 font-mono">v2.0 霜酱特别版</span>
             </div>
 
-            <h3 class="text-xl md:text-2xl font-bold text-[#f7e6a4] font-serif group-hover:text-amber-300 transition tracking-wide">
+            <h3 class="text-lg sm:text-2xl font-bold text-[#f7e6a4] font-serif group-hover:text-amber-300 transition tracking-wide">
               皇帝成长计划2 · 帝王演义
             </h3>
 
@@ -352,24 +352,24 @@
           </div>
 
           <!-- 标签与状态 -->
-          <div class="space-y-4 pt-3 border-t border-white/10">
-            <div class="grid grid-cols-3 gap-2.5 text-[11px] text-center">
-              <div class="p-2 rounded-xl bg-black/35 border border-white/5">
+          <div class="space-y-3.5 pt-3 border-t border-white/10">
+            <div class="grid grid-cols-3 gap-2 text-[11px] text-center">
+              <div class="p-1.5 sm:p-2 rounded-xl bg-black/35 border border-white/5">
                 <span class="block text-stone-400 text-[10px]">世界书典章</span>
-                <span class="font-bold text-amber-300">84 卷</span>
+                <span class="font-bold text-amber-300 text-xs">84 卷</span>
               </div>
-              <div class="p-2 rounded-xl bg-black/35 border border-white/5">
+              <div class="p-1.5 sm:p-2 rounded-xl bg-black/35 border border-white/5">
                 <span class="block text-stone-400 text-[10px]">智能记忆</span>
-                <span class="font-bold text-emerald-400">独立史官</span>
+                <span class="font-bold text-emerald-400 text-xs">独立史官</span>
               </div>
-              <div class="p-2 rounded-xl bg-black/35 border border-white/5">
+              <div class="p-1.5 sm:p-2 rounded-xl bg-black/35 border border-white/5">
                 <span class="block text-stone-400 text-[10px]">登基诏书</span>
-                <span class="font-bold text-purple-300">即时互动</span>
+                <span class="font-bold text-purple-300 text-xs">即时互动</span>
               </div>
             </div>
 
             <!-- 进入文游按钮 -->
-            <button onclick="enterWorldGame('emperor2')" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#8b1e1e] via-[#ab2626] to-[#8b1e1e] hover:from-[#a52626] hover:to-[#be2d2d] text-amber-100 font-bold text-sm tracking-widest border border-amber-400/50 shadow-lg shadow-red-950/60 transition-all flex items-center justify-center gap-2 group-hover:scale-[1.01]">
+            <button onclick="enterWorldGame('emperor2')" class="w-full py-3 sm:py-3.5 rounded-xl bg-gradient-to-r from-[#8b1e1e] via-[#ab2626] to-[#8b1e1e] hover:from-[#a52626] hover:to-[#be2d2d] text-amber-100 font-bold text-xs sm:text-sm tracking-widest border border-amber-400/50 shadow-lg shadow-red-950/60 transition-all flex items-center justify-center gap-2 group-hover:scale-[1.01]">
               <span>👑 奉天承运 · 步入天下大局</span>
               <span class="text-amber-300 group-hover:translate-x-1.5 transition-transform text-base">→</span>
             </button>
@@ -377,17 +377,17 @@
         </div>
       </div>
 
-      <!-- 2. 即将来袭占位卡片 (保留待开启) -->
-      <div class="rounded-3xl border border-white/10 bg-black/25 backdrop-blur-xl p-6 md:p-7 flex flex-col justify-between opacity-80 hover:opacity-95 transition-all duration-300 border-dashed hover:border-blue-400/40">
+      <!-- 2. 即将来袭占位卡片 (待开启) -->
+      <div class="rounded-2xl sm:rounded-3xl border border-white/10 bg-black/25 backdrop-blur-xl p-5 sm:p-7 flex flex-col justify-between opacity-80 hover:opacity-95 transition-all duration-300 border-dashed hover:border-blue-400/40">
         <div>
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-[10px] px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-400/20 font-semibold tracking-wider">
+          <div class="flex items-center justify-between mb-2 sm:mb-3">
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-400/20 font-semibold tracking-wider">
               🌌 虚空演化中
             </span>
             <span class="text-[11px] text-slate-500">待开启</span>
           </div>
 
-          <h3 class="text-xl md:text-2xl font-bold text-slate-300 font-serif">
+          <h3 class="text-lg sm:text-2xl font-bold text-slate-300 font-serif">
             待开启的幻境奇谭...
           </h3>
 
@@ -396,12 +396,12 @@
           </p>
         </div>
 
-        <div class="space-y-4 pt-3 border-t border-white/10">
-          <div class="p-4 rounded-xl bg-black/30 border border-white/5 text-center text-xs text-slate-400 italic">
+        <div class="space-y-3.5 pt-3 border-t border-white/10">
+          <div class="p-3 sm:p-4 rounded-xl bg-black/30 border border-white/5 text-center text-xs text-slate-400 italic">
             “诸天万卷，由君心裁。新世界筹备中，敬请期待…”
           </div>
 
-          <button disabled class="w-full py-3.5 rounded-xl bg-stone-900/60 text-stone-500 font-medium text-xs border border-white/5 cursor-not-allowed flex items-center justify-center gap-1.5">
+          <button disabled class="w-full py-3 sm:py-3.5 rounded-xl bg-stone-900/60 text-stone-500 font-medium text-xs border border-white/5 cursor-not-allowed flex items-center justify-center gap-1.5">
             <span>🔒 灵境未辟 · 静候天时</span>
           </button>
         </div>
@@ -472,7 +472,7 @@
         </div>
       </div>
 
-      <!-- 2. 全局多文游共享策略 -->
+      <!-- 2. 全局文游共享策略 -->
       <div class="space-y-2 border-t border-[#3a3026] pt-3">
         <label class="block text-stone-200 font-bold">🌐 全局文游共享规范</label>
         <p class="text-stone-400 leading-relaxed text-[11px]">
@@ -488,57 +488,148 @@
 </div>
 
 
-<div id="app-shell" class="hidden" style="display: none !important;">
-  <!-- 顶部导航栏 -->
-  <header class="h-14 border-b border-[#3a3026] bg-[#14161f]/85 backdrop-blur px-3 md:px-5 flex items-center justify-between z-20 flex-shrink-0">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#8b1e1e] to-[#420f0f] border border-[#d4af37] flex items-center justify-center shadow-lg shadow-red-950/50 flex-shrink-0">
-        <span class="font-title text-xl text-[#f6e296] select-none">帝</span>
+<!-- ==================== 帝成2游戏视窗右侧抽屉式功能侧边栏 (Game Sidebar Drawer) ==================== -->
+<!-- 抽屉遮罩背景 -->
+<div id="game-sidebar-overlay" class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm hidden transition-opacity duration-300" onclick="closeGameSidebar()"></div>
+
+<!-- 抽屉侧边栏主体 -->
+<aside id="game-sidebar-drawer" class="fixed top-0 right-0 bottom-0 z-50 w-72 sm:w-80 bg-[#14161f]/95 border-l border-[#3a3026] backdrop-blur-2xl shadow-2xl flex flex-col justify-between transform translate-x-full transition-transform duration-300 ease-out select-none">
+  
+  <!-- 抽屉顶部标题 -->
+  <div class="p-4 border-b border-[#3a3026] flex items-center justify-between bg-black/20">
+    <div class="flex items-center gap-2.5">
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-[#8b1e1e] to-[#420f0f] border border-[#d4af37] flex items-center justify-center shadow-md">
+        <span class="font-title text-base text-[#f6e296]">御</span>
       </div>
       <div>
+        <h3 class="text-xs font-bold text-amber-200 tracking-wider">朝纲总览 · 功能司</h3>
+        <p class="text-[10px] text-stone-500">皇帝成长计划2 · 执政中枢</p>
+      </div>
+    </div>
+    <button onclick="closeGameSidebar()" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-stone-400 hover:text-white flex items-center justify-center transition">✕</button>
+  </div>
+
+  <!-- 抽屉功能按钮列表 (纵向优雅排布，兼顾触屏与操作) -->
+  <div class="flex-1 overflow-y-auto p-3.5 space-y-2 text-xs">
+    
+    <!-- 返回大厅 -->
+    <button onclick="closeGameSidebar(); returnToPortal();" class="w-full p-2.5 rounded-xl border border-blue-500/30 hover:border-blue-400 bg-blue-950/20 hover:bg-blue-900/30 text-blue-200 transition flex items-center justify-between group">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">🏛️</span>
+        <span class="font-medium">返回文游总枢大厅</span>
+      </div>
+      <span class="text-blue-400/60 group-hover:translate-x-1 transition-transform">→</span>
+    </button>
+
+    <div class="h-px bg-white/5 my-2"></div>
+
+    <!-- API 设置 -->
+    <button onclick="closeGameSidebar(); openModal('modal-api');" class="w-full p-2.5 rounded-xl border border-[#3a3026] hover:border-amber-400/50 bg-[#1b1e28]/70 hover:bg-[#252838] text-stone-200 transition flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">⚙️</span>
+        <span>大模型 API 设置</span>
+      </div>
+      <span class="w-2.5 h-2.5 rounded-full" id="sidebar-api-dot" style="background-color: #ef4444;"></span>
+    </button>
+
+    <!-- 提示词库 -->
+    <button onclick="closeGameSidebar(); openModal('modal-prompts');" class="w-full p-2.5 rounded-xl border border-[#3a3026] hover:border-amber-400/50 bg-[#1b1e28]/70 hover:bg-[#252838] text-stone-200 transition flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">✨</span>
+        <span>提示词库 (文风/破限)</span>
+      </div>
+      <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20" id="sidebar-prompt-count">4</span>
+    </button>
+
+    <!-- 世界书系统 -->
+    <button onclick="closeGameSidebar(); openModal('modal-lorebook');" class="w-full p-2.5 rounded-xl border border-[#3a3026] hover:border-amber-400/50 bg-[#1b1e28]/70 hover:bg-[#252838] text-stone-200 transition flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">📖</span>
+        <span>细分世界书典章</span>
+      </div>
+      <span class="text-[10px] px-2 py-0.5 rounded-full bg-stone-800 text-stone-300" id="sidebar-lore-count">84卷</span>
+    </button>
+
+    <!-- 剧情引导 -->
+    <button onclick="closeGameSidebar(); openModal('modal-guidance');" class="w-full p-2.5 rounded-xl border border-[#3a3026] hover:border-amber-400/50 bg-[#1b1e28]/70 hover:bg-[#252838] text-stone-200 transition flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">🧭</span>
+        <span>剧情双层引导</span>
+      </div>
+      <span class="w-2 h-2 rounded-full bg-amber-500 hidden" id="sidebar-guidance-dot"></span>
+    </button>
+
+    <!-- 记忆与国史实录 -->
+    <button onclick="closeGameSidebar(); openModal('modal-memory');" class="w-full p-2.5 rounded-xl border border-[#3a3026] hover:border-amber-400/50 bg-[#1b1e28]/70 hover:bg-[#252838] text-stone-200 transition flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">📜</span>
+        <span>国史实录与记忆总结</span>
+      </div>
+      <span class="text-[10px] text-stone-500">防失忆</span>
+    </button>
+
+    <!-- 外观与字体设置 -->
+    <button onclick="closeGameSidebar(); openModal('modal-settings');" class="w-full p-2.5 rounded-xl border border-[#3a3026] hover:border-amber-400/50 bg-[#1b1e28]/70 hover:bg-[#252838] text-stone-200 transition flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">🎨</span>
+        <span>界面美化与字体定制</span>
+      </div>
+      <span class="text-[10px] text-amber-300 font-semibold">自选字体</span>
+    </button>
+
+    <!-- 存读档 -->
+    <button onclick="closeGameSidebar(); openModal('modal-archive');" class="w-full p-2.5 rounded-xl border border-[#3a3026] hover:border-amber-400/50 bg-[#1b1e28]/70 hover:bg-[#252838] text-stone-200 transition flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">💾</span>
+        <span>起居注存读档</span>
+      </div>
+      <span class="text-[10px] text-stone-500">JSON备份</span>
+    </button>
+
+    <div class="h-px bg-white/5 my-2"></div>
+
+    <!-- 重新开局 -->
+    <button onclick="closeGameSidebar(); resetGame();" class="w-full p-2.5 rounded-xl border border-red-900/40 hover:border-red-600 bg-red-950/20 hover:bg-red-950/40 text-red-300 transition flex items-center gap-2.5">
+      <span class="text-base">🔄</span>
+      <span>重新登基开局</span>
+    </button>
+  </div>
+
+  <!-- 抽屉底部版本小标签 -->
+  <div class="p-3 border-t border-[#3a3026] text-center text-[10px] text-stone-500 bg-black/20">
+    万卷天机 · 手机/PC 响应式双端适配版
+  </div>
+</aside>
+
+
+<div id="app-shell" class="hidden" style="display: none !important;">
+  <!-- 顶部导航栏 -->
+  <header class="h-14 border-b border-[#3a3026] bg-[#14161f]/90 backdrop-blur px-3 sm:px-5 flex items-center justify-between z-20 flex-shrink-0 select-none">
+    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#8b1e1e] to-[#420f0f] border border-[#d4af37] flex items-center justify-center shadow-lg shadow-red-950/50 flex-shrink-0">
+        <span class="font-title text-xl text-[#f6e296]">帝</span>
+      </div>
+      <div class="min-w-0">
         <div class="flex items-center gap-2">
-          <h1 class="text-sm md:text-base font-bold tracking-widest text-[#d4af37]">皇帝成长计划2 · 文游演义</h1>
-          <span class="text-[10px] px-1.5 py-0.2 rounded bg-[#2c2219] text-[#e5be59] border border-[#524131] hidden sm:inline-block">2.0霜酱增强版</span>
+          <h1 class="text-xs sm:text-base font-bold tracking-wider text-[#d4af37] truncate font-serif">皇帝成长计划2 · 帝王演义</h1>
+          <span class="text-[10px] px-1.5 py-0.2 rounded bg-[#2c2219] text-[#e5be59] border border-[#524131] hidden md:inline-block">2.0霜酱版</span>
         </div>
-        <p class="text-[10px] text-stone-400 hidden md:block">全功能独立单文件引擎 · 独立总结API · 提示词库 · 细分世界书</p>
+        <p class="text-[10px] text-stone-400 hidden lg:block truncate">万卷天机 · 84卷世界书与独立史官记忆</p>
       </div>
     </div>
 
-    <!-- 顶部操作按钮组 -->
-    <div class="flex items-center gap-1.5 md:gap-2 overflow-x-auto py-1">
-      <button onclick="returnToPortal()" class="btn-top text-blue-200 border-blue-500/50 bg-blue-950/40 hover:bg-blue-900/60" title="返回万卷天机文游大厅"><span>🏛️ 返回大厅</span></button>
-      <button onclick="openModal('modal-api')" class="btn-top" title="配置大模型接口">
-        <span class="w-2 h-2 rounded-full" id="api-status-dot" style="background-color: #ef4444;"></span>
-        <span>API 设置</span>
+    <!-- 极简高雅操作区：返回大厅 + 侧边栏汉堡按钮 -->
+    <div class="flex items-center gap-2 flex-shrink-0">
+      <button onclick="returnToPortal()" class="px-2.5 sm:px-3 py-1.5 text-xs rounded-lg border border-blue-500/40 hover:border-blue-400 bg-blue-950/30 hover:bg-blue-900/50 text-blue-200 transition flex items-center gap-1">
+        <span>🏛️</span>
+        <span class="hidden sm:inline">返回大厅</span>
+        <span class="sm:hidden">大厅</span>
       </button>
 
-      <button onclick="openModal('modal-prompts')" class="btn-top" title="文风、破限词、通用规则挂载">
-        <span>✨ 提示词 (<span id="prompt-active-count">0</span>)</span>
-      </button>
-
-      <button onclick="openModal('modal-lorebook')" class="btn-top" title="常驻、动态与事件条目">
-        <span>📖 世界书 (<span id="lorebook-count">0</span>)</span>
-      </button>
-
-      <button onclick="openModal('modal-guidance')" class="btn-top" title="剧情永久与短期锦囊">
-        <span>🧭 剧情引导</span>
-        <span id="guidance-dot" class="hidden w-2 h-2 rounded-full bg-amber-500"></span>
-      </button>
-
-      <button onclick="openModal('modal-memory')" class="btn-top" title="国史实录与长期记忆总结">
-        <span>📜 记忆总结</span>
-      </button>
-
-      <button onclick="openModal('modal-settings')" class="btn-top" title="外观、背景图、排版与个性化">
-        <span>⚙️ 设置</span>
-      </button>
-
-      <button onclick="openModal('modal-archive')" class="btn-top" title="起居注存档管理">
-        <span>💾 存读档</span>
-      </button>
-
-      <button onclick="resetGame()" class="btn-top text-red-300 hover:text-red-200 border-red-900/60 hover:border-red-600 bg-red-950/30" title="清空对话并重新登基">
-        🔄
+      <button onclick="toggleGameSidebar()" class="px-2.5 sm:px-3 py-1.5 text-xs rounded-lg border border-amber-600/50 hover:border-amber-400 bg-gradient-to-b from-amber-950/40 to-[#1b1e28] text-amber-200 hover:text-white transition flex items-center gap-1.5 shadow-md group">
+        <span class="text-sm group-hover:scale-110 transition-transform">☰</span>
+        <span class="font-semibold">朝纲功能</span>
+        <span class="w-2 h-2 rounded-full bg-emerald-500" id="header-sidebar-dot"></span>
       </button>
     </div>
   </header>
@@ -1143,9 +1234,11 @@
         </div>
       </div>
 
-      <!-- 2. 主题色与排版 -->
-      <div class="space-y-2 border-t border-[#3a3026] pt-3">
-        <label class="block text-stone-200 font-bold">🎨 主题风格与字号</label>
+      <!-- 2. 主题色与排版及自定义字体导入 -->
+      <div class="space-y-3 border-t border-[#3a3026] pt-3">
+        <label class="block text-stone-200 font-bold">🎨 主题风格、字号与专属字体</label>
+        
+        <!-- 主题色 -->
         <div class="grid grid-cols-4 gap-2">
           <button onclick="setThemePalette('gold')" class="p-2 rounded border border-amber-600/40 text-amber-300 bg-amber-950/20 text-center">帝皇金</button>
           <button onclick="setThemePalette('crimson')" class="p-2 rounded border border-red-600/40 text-red-300 bg-red-950/20 text-center">朱砂红</button>
@@ -1153,7 +1246,8 @@
           <button onclick="setThemePalette('amethyst')" class="p-2 rounded border border-purple-600/40 text-purple-300 bg-purple-950/20 text-center">紫宸夜宴</button>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 pt-1">
+        <!-- 字号与行高 -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
           <div>
             <label class="block text-stone-300 mb-1">正文字号</label>
             <select id="setting-font-size" onchange="updateTypography()" class="field-input">
@@ -1171,13 +1265,42 @@
               <option value="2.1">宽松古籍</option>
             </select>
           </div>
-          <div>
+          <div class="col-span-2 sm:col-span-1">
             <label class="block text-stone-300 mb-1">正文字体</label>
             <select id="setting-font-family" onchange="updateTypography()" class="field-input">
               <option value="'Noto Serif SC', serif">古典宋体</option>
               <option value="'Noto Sans SC', sans-serif">现代黑体</option>
               <option value="'Kaiti SC', 'STKaiti', serif">工整楷体</option>
+              <option value="custom" id="opt-custom-font-name" class="hidden">当前自定义字体</option>
             </select>
+          </div>
+        </div>
+
+        <!-- 3. 自定义字体导入专区 (URL / 本地字体文件) -->
+        <div class="p-3 bg-[#11131a] rounded-lg border border-[#3a3026] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-200 text-xs flex items-center gap-1.5">
+              <span>🔤</span><span>专属自定义字体导入</span>
+            </span>
+            <button onclick="resetDefaultFont()" class="text-[11px] text-stone-400 hover:text-red-300 underline">恢复默认字体</button>
+          </div>
+
+          <!-- 网络在线字体 URL -->
+          <div>
+            <label class="block text-stone-400 text-[11px] mb-1">网络在线字体直链 URL (支持 .woff2 / .ttf / 字体 CSS 链接)</label>
+            <div class="flex gap-2">
+              <input type="text" id="setting-font-url" placeholder="https://.../myfont.woff2 或 Google Fonts 链接" class="field-input flex-1">
+              <button onclick="applyCustomFontUrl()" class="btn-top flex-shrink-0 text-amber-300 border-amber-800">加载应用</button>
+            </div>
+          </div>
+
+          <!-- 本地字体文件上传 -->
+          <div>
+            <label class="block text-stone-400 text-[11px] mb-1">或从本地导入字体文件 (.ttf / .otf / .woff / .woff2)</label>
+            <label class="btn-top cursor-pointer inline-flex items-center gap-1.5">
+              <span>📁 选取本地字体文件导入</span>
+              <input type="file" id="setting-font-file" accept=".ttf,.otf,.woff,.woff2" onchange="handleLocalFontUpload(event)" class="hidden">
+            </label>
           </div>
         </div>
 
@@ -1188,7 +1311,9 @@
           <input type="range" id="setting-bubble-alpha" min="50" max="100" value="90" oninput="updateBubbleAlpha(this.value)" class="w-full accent-amber-500">
         </div>
       </div>
+
     </div>
+</div>
 
     <div class="border-t border-[#3a3026] pt-3 flex justify-end gap-2">
       <button onclick="closeModal('modal-settings')" class="btn-primary px-4 py-1.5 rounded text-xs">完成</button>
@@ -1446,6 +1571,175 @@ function updatePortalBlur(val) {
 }
 
 
+// ==================== 抽屉侧边栏与自定义字体引擎 ====================
+
+function toggleGameSidebar() {
+  const drawer = document.getElementById('game-sidebar-drawer');
+  const overlay = document.getElementById('game-sidebar-overlay');
+  if (!drawer || !overlay) return;
+
+  const isOpen = !drawer.classList.contains('translate-x-full');
+  if (isOpen) {
+    closeGameSidebar();
+  } else {
+    openGameSidebar();
+  }
+}
+
+function openGameSidebar() {
+  const drawer = document.getElementById('game-sidebar-drawer');
+  const overlay = document.getElementById('game-sidebar-overlay');
+  if (!drawer || !overlay) return;
+
+  // 更新抽屉内状态徽章
+  updateSidebarBadges();
+
+  overlay.classList.remove('hidden');
+  setTimeout(() => {
+    overlay.classList.remove('opacity-0');
+    drawer.classList.remove('translate-x-full');
+  }, 10);
+}
+
+function closeGameSidebar() {
+  const drawer = document.getElementById('game-sidebar-drawer');
+  const overlay = document.getElementById('game-sidebar-overlay');
+  if (!drawer || !overlay) return;
+
+  drawer.classList.add('translate-x-full');
+  overlay.classList.add('opacity-0');
+  setTimeout(() => {
+    overlay.classList.add('hidden');
+  }, 300);
+}
+
+function updateSidebarBadges() {
+  const dot = document.getElementById('sidebar-api-dot');
+  if (dot) {
+    dot.style.backgroundColor = (gameState.api.apiKey && gameState.api.baseUrl) ? '#22c55e' : '#ef4444';
+  }
+
+  const promptCount = document.getElementById('sidebar-prompt-count');
+  if (promptCount) {
+    const active = (gameState.prompts || []).filter(p => p.enabled).length;
+    promptCount.textContent = active;
+  }
+
+  const loreCount = document.getElementById('sidebar-lore-count');
+  if (loreCount) {
+    loreCount.textContent = (gameState.knowledges || []).length + '卷';
+  }
+
+  const guidanceDot = document.getElementById('sidebar-guidance-dot');
+  if (guidanceDot) {
+    if (gameState.guidance.shortTerm) guidanceDot.classList.remove('hidden');
+    else guidanceDot.classList.add('hidden');
+  }
+}
+
+// ==================== 自定义字体注入引擎 ====================
+function applyCustomFontUrl() {
+  const url = document.getElementById('setting-font-url').value.trim();
+  if (!url) return;
+
+  gameState.settings.customFontUrl = url;
+  gameState.settings.customFontData = ''; // 优先使用 URL
+  injectFontToDocument(url, 'custom-online-font');
+  saveToLocalStorage();
+  showToast('在线字体链接已加载并应用！');
+}
+
+function handleLocalFontUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (file.size > 8 * 1024 * 1024) {
+    alert('字体文件较大（建议低于 8MB），可能影响页面加载速度。');
+  }
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const fontData = e.target.result;
+    gameState.settings.customFontData = fontData;
+    gameState.settings.customFontUrl = '';
+    injectFontDataToDocument(fontData, 'custom-local-font');
+    saveToLocalStorage();
+    showToast('本地字体已成功导入并生效！');
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetDefaultFont() {
+  gameState.settings.customFontUrl = '';
+  gameState.settings.customFontData = '';
+  gameState.settings.fontFamily = "'Noto Serif SC', serif";
+  
+  const styleEl = document.getElementById('dynamic-custom-font-style');
+  if (styleEl) styleEl.remove();
+
+  document.documentElement.style.setProperty('--msg-font-family', "'Noto Serif SC', serif");
+  document.getElementById('setting-font-url').value = '';
+  document.getElementById('setting-font-family').value = "'Noto Serif SC', serif";
+
+  saveToLocalStorage();
+  showToast('字体已恢复默认古典宋体');
+}
+
+function injectFontToDocument(fontUrl, fontName) {
+  let styleEl = document.getElementById('dynamic-custom-font-style');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'dynamic-custom-font-style';
+    document.head.appendChild(styleEl);
+  }
+
+  if (fontUrl.includes('fonts.googleapis.com') || fontUrl.endsWith('.css')) {
+    styleEl.innerHTML = `@import url('${fontUrl}'); body, .prose-emperor { font-family: '${fontName}', 'Noto Serif SC', serif !important; }`;
+  } else {
+    styleEl.innerHTML = `
+      @font-face {
+        font-family: '${fontName}';
+        src: url('${fontUrl}');
+        font-display: swap;
+      }
+      body, .prose-emperor {
+        font-family: '${fontName}', 'Noto Serif SC', serif !important;
+      }
+    `;
+  }
+  document.documentElement.style.setProperty('--msg-font-family', `'${fontName}', 'Noto Serif SC', serif`);
+}
+
+function injectFontDataToDocument(base64Data, fontName) {
+  let styleEl = document.getElementById('dynamic-custom-font-style');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'dynamic-custom-font-style';
+    document.head.appendChild(styleEl);
+  }
+
+  styleEl.innerHTML = `
+    @font-face {
+      font-family: '${fontName}';
+      src: url('${base64Data}');
+      font-display: swap;
+    }
+    body, .prose-emperor {
+      font-family: '${fontName}', 'Noto Serif SC', serif !important;
+    }
+  `;
+  document.documentElement.style.setProperty('--msg-font-family', `'${fontName}', 'Noto Serif SC', serif`);
+}
+
+function initSavedCustomFonts() {
+  if (gameState.settings && gameState.settings.customFontData) {
+    injectFontDataToDocument(gameState.settings.customFontData, 'custom-local-font');
+  } else if (gameState.settings && gameState.settings.customFontUrl) {
+    injectFontToDocument(gameState.settings.customFontUrl, 'custom-online-font');
+  }
+}
+
+
 // ==================== 运行时全局状态 ====================
 let gameState = {
   api: {
@@ -1544,6 +1838,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updateContextCounter();
   checkApiStatus();
   initPortalAndGameView();
+  initSavedCustomFonts();
 });
 
 function loadFromLocalStorage() {
