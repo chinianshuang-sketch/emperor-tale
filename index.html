@@ -6,7 +6,8 @@
 <title>霜酱之文游万卷 · 通用文游演义终端</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root {
     --bg-main: #0e1015;
@@ -24,7 +25,7 @@
     --msg-font-family: 'Noto Serif SC', 'Songti SC', serif;
     --bubble-alpha: 0.90;
     --bg-overlay-alpha: 0.72;
-    --bg-blur: 2px;
+    --bg-blur: 0px;
     --chat-max-width: 960px;
   }
 
@@ -65,11 +66,10 @@
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
-    filter: blur(var(--bg-blur));
-    transform: translateZ(0) scale(1.03);
-    -webkit-transform: translateZ(0) scale(1.03);
-    will-change: transform;
-    transition: background-image 0.35s ease, filter 0.2s ease;
+    filter: none;
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+    transition: background-image 0.25s ease;
     pointer-events: none;
   }
   #bg-overlay {
@@ -124,21 +124,25 @@
   ::-webkit-scrollbar-thumb { background: #3f3529; border-radius: 3px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
-  /* 气泡与排版 */
+  /* 气泡与排版 (去除高开销每气泡 backdrop-filter，大幅提升滚动与流式渲染帧率) */
   .chat-column {
     width: 100%;
     max-width: var(--chat-max-width);
     margin: 0 auto;
   }
+  .msg-card-perf {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
+  }
   .bubble-assistant {
-    background-color: rgba(21, 24, 33, var(--bubble-alpha));
+    background-color: rgba(18, 21, 30, var(--bubble-alpha));
     border: 1px solid var(--border-color);
-    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
   }
   .bubble-user {
     background-color: rgba(54, 24, 26, var(--bubble-alpha));
     border: 1px solid rgba(165, 55, 55, 0.55);
-    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   }
   .prose-emperor {
     font-family: var(--msg-font-family);
@@ -240,8 +244,7 @@
     position: fixed;
     inset: 0;
     z-index: 50;
-    background: rgba(0, 0, 0, 0.74);
-    backdrop-filter: blur(4px);
+    background: rgba(6, 8, 12, 0.80);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -291,10 +294,10 @@
 <!-- ==================== 1. 文游总枢 · 门户大厅入口 (Portal Shell) ==================== -->
 <div id="portal-shell" class="relative z-10 min-h-screen flex flex-col justify-between p-3 sm:p-6 md:p-8 select-none overflow-x-hidden">
   
-  <!-- 入口大厅顶部顶栏 (全面适配移动端/防挤压换行) -->
-  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 pt-2 border-b border-white/10 backdrop-blur-md px-3.5 py-3 rounded-2xl bg-black/35 shadow-2xl">
+  <!-- 入口大厅顶部顶栏 (全面适配移动端/零高开销模糊) -->
+  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 pt-2 border-b border-white/10 px-3.5 py-3 rounded-2xl bg-[#10131c]/88 shadow-xl">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-900/80 via-slate-800 to-blue-950/80 border border-blue-300/40 flex items-center justify-center shadow-lg shadow-blue-950/50 flex-shrink-0 backdrop-blur-sm">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-900/90 via-slate-800 to-blue-950/90 border border-blue-300/40 flex items-center justify-center shadow-lg shadow-blue-950/50 flex-shrink-0">
         <span class="font-title text-xl text-blue-200">卷</span>
       </div>
       <div class="min-w-0">
@@ -308,16 +311,21 @@
 
     <!-- 入口操作按钮组 (手机端自适应平铺，绝不挤压) -->
     <div class="flex items-center gap-2 self-end sm:self-auto flex-wrap">
-      <button onclick="openModal('modal-api')" class="px-3 py-1.5 text-xs rounded-xl border border-white/15 hover:border-amber-400/60 bg-black/40 hover:bg-black/60 text-slate-200 transition flex items-center gap-1.5 backdrop-blur-md shadow-sm whitespace-nowrap">
+      <button onclick="openUserProfilesModal()" class="px-3 py-1.5 text-xs rounded-xl border border-emerald-400/35 hover:border-emerald-400 bg-[#131a1d]/90 hover:bg-[#192629] text-emerald-200 transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+        <span>👤 玩家档案</span>
+        <span id="portal-profile-name" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950/80 text-emerald-300 max-w-[72px] truncate">未载入</span>
+      </button>
+
+      <button onclick="openModal('modal-api')" class="px-3 py-1.5 text-xs rounded-xl border border-white/15 hover:border-amber-400/60 bg-[#141722]/90 hover:bg-[#1d2233] text-slate-200 transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
         <span class="w-2 h-2 rounded-full" id="portal-api-dot" style="background-color: #ef4444;"></span>
         <span>全局 API</span>
       </button>
 
-      <button onclick="openModal('modal-portal-settings')" class="px-3 py-1.5 text-xs rounded-xl border border-white/15 hover:border-blue-400/60 bg-black/40 hover:bg-black/60 text-slate-200 transition flex items-center gap-1.5 backdrop-blur-md shadow-sm whitespace-nowrap">
+      <button onclick="openModal('modal-portal-settings')" class="px-3 py-1.5 text-xs rounded-xl border border-white/15 hover:border-blue-400/60 bg-[#141722]/90 hover:bg-[#1d2233] text-slate-200 transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
         <span>⚙️ 大厅设置</span>
       </button>
 
-      <button onclick="openModal('modal-archive')" class="px-3 py-1.5 text-xs rounded-xl border border-white/15 hover:border-emerald-400/60 bg-black/40 hover:bg-black/60 text-slate-200 transition flex items-center gap-1.5 backdrop-blur-md shadow-sm whitespace-nowrap">
+      <button onclick="openModal('modal-archive')" class="px-3 py-1.5 text-xs rounded-xl border border-white/15 hover:border-emerald-400/60 bg-[#141722]/90 hover:bg-[#1d2233] text-slate-200 transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
         <span>💾 起居总档</span>
       </button>
     </div>
@@ -342,7 +350,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
       
       <!-- 1. 核心文游：皇帝成长计划2 -->
-      <div class="group relative rounded-2xl sm:rounded-3xl overflow-hidden border border-amber-500/40 bg-gradient-to-b from-[#181a24]/90 to-[#10121a]/95 backdrop-blur-xl shadow-2xl hover:shadow-amber-500/20 hover:border-amber-400 transition-all duration-300 flex flex-col">
+      <div class="group relative rounded-2xl sm:rounded-3xl overflow-hidden border border-amber-500/40 bg-gradient-to-b from-[#171923]/94 to-[#0f1119]/96 shadow-2xl hover:border-amber-400 transition-colors duration-200 flex flex-col">
         <!-- 顶部装饰发光条 -->
         <div class="h-1.5 bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-700 w-full"></div>
         
@@ -391,7 +399,7 @@
       </div>
 
       <!-- 2. 即将来袭占位卡片 (待开启) -->
-      <div class="rounded-2xl sm:rounded-3xl border border-white/10 bg-black/25 backdrop-blur-xl p-5 sm:p-7 flex flex-col justify-between opacity-80 hover:opacity-95 transition-all duration-300 border-dashed hover:border-blue-400/40">
+      <div class="rounded-2xl sm:rounded-3xl border border-white/10 bg-[#10131c]/82 p-5 sm:p-7 flex flex-col justify-between opacity-85 hover:opacity-95 transition-opacity duration-200 border-dashed hover:border-blue-400/40">
         <div>
           <div class="flex items-center justify-between mb-2 sm:mb-3">
             <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-400/20 font-semibold tracking-wider">
@@ -502,11 +510,11 @@
 
 
 <!-- ==================== 帝成2游戏视窗右侧抽屉式功能侧边栏 (Game Sidebar Drawer) ==================== -->
-<!-- 抽屉遮罩背景 -->
-<div id="game-sidebar-overlay" class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm hidden transition-opacity duration-300" onclick="closeGameSidebar()"></div>
+<!-- 抽屉遮罩背景 (零模糊高性能) -->
+<div id="game-sidebar-overlay" class="fixed inset-0 z-40 bg-black/65 hidden transition-opacity duration-200" onclick="closeGameSidebar()"></div>
 
 <!-- 抽屉侧边栏主体 -->
-<aside id="game-sidebar-drawer" class="fixed top-0 right-0 bottom-0 z-50 w-72 sm:w-80 bg-[#14161f]/95 border-l border-[#3a3026] backdrop-blur-2xl shadow-2xl flex flex-col justify-between transform translate-x-full transition-transform duration-300 ease-out select-none">
+<aside id="game-sidebar-drawer" class="fixed top-0 right-0 bottom-0 z-50 w-72 sm:w-80 bg-[#14161f]/98 border-l border-[#3a3026] shadow-2xl flex flex-col justify-between transform translate-x-full transition-transform duration-200 ease-out select-none">
   
   <!-- 抽屉顶部标题 -->
   <div class="p-4 border-b border-[#3a3026] flex items-center justify-between bg-black/20">
@@ -535,6 +543,15 @@
     </button>
 
     <div class="h-px bg-white/5 my-2"></div>
+
+    <!-- 全局 User 玩家档案 -->
+    <button onclick="closeGameSidebar(); openUserProfilesModal();" class="w-full p-2.5 rounded-xl border border-emerald-600/40 hover:border-emerald-400 bg-emerald-950/25 hover:bg-emerald-900/35 text-emerald-100 transition flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">👤</span>
+        <span class="font-medium">玩家 User 档案库</span>
+      </div>
+      <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700/40 max-w-[90px] truncate" id="sidebar-profile-name">未载入</span>
+    </button>
 
     <!-- API 设置 -->
     <button onclick="closeGameSidebar(); openModal('modal-api');" class="w-full p-2.5 rounded-xl border border-[#3a3026] hover:border-amber-400/50 bg-[#1b1e28]/70 hover:bg-[#252838] text-stone-200 transition flex items-center justify-between">
@@ -616,8 +633,8 @@
 
 
 <div id="app-shell" class="hidden" style="display: none !important;">
-  <!-- 顶部导航栏 -->
-  <header class="h-14 border-b border-[#3a3026] bg-[#14161f]/90 backdrop-blur px-3 sm:px-5 flex items-center justify-between z-20 flex-shrink-0 select-none">
+  <!-- 顶部导航栏 (零高开销穿透模糊) -->
+  <header class="h-14 border-b border-[#3a3026] bg-[#13151e]/96 px-3 sm:px-5 flex items-center justify-between z-20 flex-shrink-0 select-none">
     <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
       <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#8b1e1e] to-[#420f0f] border border-[#d4af37] flex items-center justify-center shadow-lg shadow-red-950/50 flex-shrink-0">
         <span class="font-title text-xl text-[#f6e296]">帝</span>
@@ -657,7 +674,7 @@
     </div>
 
     <!-- 底部输入交互栏 -->
-    <div class="border-t border-[#3a3026] bg-[#14161f]/90 backdrop-blur p-2.5 md:p-4 z-10 flex-shrink-0">
+    <div class="border-t border-[#3a3026] bg-[#13151e]/96 p-2.5 md:p-4 z-10 flex-shrink-0">
       <div class="chat-column">
         <!-- 引导与活跃提示词横幅 -->
         <div id="active-hints-bar" class="hidden mb-2 text-xs flex items-center justify-between px-3 py-1.5 bg-[#201a14]/90 rounded-lg border border-[#524131] text-[#f6e296]">
@@ -691,6 +708,11 @@
             <span id="lorebook-hit-tag" class="hidden text-amber-300/90 bg-amber-950/40 px-1.5 py-0.2 rounded border border-amber-900/40"></span>
           </div>
           <div class="flex items-center gap-3">
+            <button onclick="openUserProfilesModal()" class="hover:text-emerald-300 transition flex items-center gap-1" title="切换或管理全局玩家档案">
+              <span>👤 档案:</span>
+              <span id="footer-profile-name" class="text-emerald-300 font-semibold max-w-[80px] truncate">未载入</span>
+            </button>
+            <span class="text-stone-600">|</span>
             <button onclick="quickSummarize()" class="hover:text-amber-300 transition underline underline-offset-2">✨ 压缩总结前情</button>
             <span class="text-stone-500 hidden sm:inline">|</span>
             <span class="text-stone-500 hidden sm:inline">快捷键: <kbd class="px-1 py-0.5 rounded bg-stone-800 text-stone-300 border border-stone-700 text-[10px]">Ctrl+Enter</kbd></span>
@@ -748,9 +770,10 @@
     </div>
 
     <!-- API 分页切页标签 -->
-    <div class="flex gap-2 border-b border-[#3a3026] pb-2">
-      <button id="tab-api-main-btn" onclick="switchApiTab('main')" class="tab-btn active">主对话 API (皇帝与朝局推演)</button>
-      <button id="tab-api-summary-btn" onclick="switchApiTab('summary')" class="tab-btn">记忆总结 API (可选独立设置)</button>
+    <div class="flex gap-2 border-b border-[#3a3026] pb-2 overflow-x-auto">
+      <button id="tab-api-main-btn" onclick="switchApiTab('main')" class="tab-btn active whitespace-nowrap">主对话 API</button>
+      <button id="tab-api-summary-btn" onclick="switchApiTab('summary')" class="tab-btn whitespace-nowrap">记忆总结 API</button>
+      <button id="tab-api-embedding-btn" onclick="switchApiTab('embedding')" class="tab-btn whitespace-nowrap">🧬 向量记忆 API (Embedding)</button>
     </div>
 
     <div class="flex-1 overflow-y-auto space-y-3.5 pr-1 text-xs">
@@ -852,6 +875,44 @@
             <button type="button" onclick="testConnection('summary')" class="btn-top" id="btn-test-summary">⚡ 测试总结接口</button>
             <span id="test-result-summary" class="text-[11px] text-stone-400"></span>
           </div>
+        </div>
+      </div>
+
+      <!-- 向量记忆 Embedding API 面板（统一托管） -->
+      <div id="api-panel-embedding" class="space-y-3 hidden">
+        <div class="p-3 bg-[#11131a] rounded-lg border border-amber-900/40 text-[11px] text-stone-300 leading-relaxed">
+          <div class="font-bold text-amber-200 mb-1">🧬 向量记忆专用 Embedding 接口</div>
+          用于【国史实录 → 向量记忆引擎】切换为「☁️ 远程 Embedding API」时计算高精度语义向量。支持 OpenAI 兼容 <code class="text-amber-300">/embeddings</code> 接口（如硅基流动 <code class="text-amber-300">BAAI/bge-m3</code>、<code class="text-amber-300">Qwen/Qwen3-Embedding-0.6B</code>、OpenAI 等）。Base URL 与 Key 留空时将自动沿用主对话 API。
+        </div>
+
+        <div>
+          <label class="block text-stone-300 mb-1 font-semibold">向量 API Base URL</label>
+          <input type="text" id="api-embedding-base-url" placeholder="留空则跟随主 API（如 https://api.siliconflow.cn/v1）" class="field-input">
+        </div>
+        <div>
+          <label class="block text-stone-300 mb-1 font-semibold">向量 API Key</label>
+          <input type="password" id="api-embedding-key" placeholder="留空则跟随主 API Key" class="field-input">
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-stone-300 font-semibold">Embedding 模型 (Model)</label>
+            <button type="button" onclick="fetchRemoteModels('embedding')" id="btn-fetch-models-embedding" class="text-amber-400 hover:text-amber-300 text-[11px] flex items-center gap-1">
+              <span>📡 拉取向量模型列表</span>
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="api-embedding-model" placeholder="BAAI/bge-m3 / Qwen/Qwen3-Embedding-0.6B / text-embedding-3-small" class="field-input flex-1">
+            <select id="api-model-select-embedding" onchange="applySelectedModel('embedding')" class="field-input !w-44 hidden">
+              <option value="">从拉取的模型中选择...</option>
+            </select>
+          </div>
+          <div id="fetch-model-status-embedding" class="text-[10px] text-stone-500 mt-1 hidden"></div>
+        </div>
+
+        <div class="pt-1 flex items-center justify-between border-t border-[#3a3026]">
+          <button type="button" onclick="testConnection('embedding')" class="btn-top" id="btn-test-embedding">⚡ 测试向量接口 (/embeddings)</button>
+          <span id="test-result-embedding" class="text-[11px] text-stone-400"></span>
         </div>
       </div>
     </div>
@@ -1062,6 +1123,26 @@
           </select>
         </div>
       </div>
+      <!-- 注入位置与对话深度 (0-8) -->
+      <div class="grid grid-cols-2 gap-3 p-2.5 bg-[#11131a] rounded border border-[#3a3026]">
+        <div>
+          <label class="block text-stone-300 mb-1">注入上下文位置</label>
+          <select id="edit-lore-position" onchange="handleLorePositionChange()" class="field-input">
+            <option value="system_top">系统提示词最顶部 (最高权重)</option>
+            <option value="after_world">世界书常规区 (推荐默认)</option>
+            <option value="system_bottom">系统提示词底部</option>
+            <option value="in_chat">插入对话历史深度 (D0~D8)</option>
+          </select>
+        </div>
+        <div id="box-lore-depth" class="hidden">
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-amber-300 font-semibold">插入对话深度 (0~8)</label>
+            <span id="val-lore-depth" class="font-mono text-amber-400">D4</span>
+          </div>
+          <input type="range" id="edit-lore-depth" min="0" max="8" step="1" value="4" oninput="document.getElementById('val-lore-depth').textContent='D'+this.value" class="w-full accent-amber-500">
+          <div class="text-[10px] text-stone-500 mt-0.5">D0=紧贴最新消息后；数字越大越靠前</div>
+        </div>
+      </div>
       <div id="box-lore-keys">
         <label class="block text-stone-300 mb-1">触发关键词 (以逗号隔开)</label>
         <input type="text" id="edit-lore-keys" class="field-input" placeholder="例如：东厂,司礼监,太监">
@@ -1109,16 +1190,32 @@
         <textarea id="guidance-permanent" rows="3" placeholder="例如：朝堂政治斗争偏向严酷写实，群臣结党营私各有算盘；后宫人物性格复杂，既有表面温婉亦有幽微心思…" class="field-input resize-none"></textarea>
       </div>
 
-      <!-- 短期锦囊 -->
-      <div class="bg-[#12141c] border border-[#3a3026] p-3 rounded-lg space-y-2">
-        <div class="flex justify-between items-center">
-          <label class="font-bold text-emerald-300">⚡ 下一轮剧情锦囊 (Single-turn Directive)</label>
-          <span class="text-[10px] text-emerald-400/80">仅单次生效，发送后自动清空</span>
+      <!-- 短期锦囊 (支持多回合持续注入) -->
+      <div class="bg-[#12141c] border border-[#3a3026] p-3 rounded-lg space-y-2.5">
+        <div class="flex justify-between items-center flex-wrap gap-2">
+          <label class="font-bold text-emerald-300">⚡ 短期剧情锦囊 (Multi-turn Directive)</label>
+          <span id="guidance-remaining-badge" class="text-[10px] px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-700/50 text-emerald-300">当前未激活</span>
         </div>
-        <p class="text-stone-400 text-[11px]">下达特定事件、某位角色的突发觐见、或者特定伏笔的显露。</p>
-        <textarea id="guidance-short-term" rows="3" placeholder="例如：这一轮让礼部尚书在散朝时私下求见，密奏关于科场舞弊的线索；或者夜探慈宁宫意外听闻太后提及早夭的皇长子…" class="field-input resize-none"></textarea>
+        <p class="text-stone-400 text-[11px]">下达特定事件、某位角色的突发觐见或阶段性剧情走向，可设定连续生效的回合数，每完成一轮推演自动倒计时并在归零后清空。</p>
+        <textarea id="guidance-short-term" rows="3" placeholder="例如：接下来三回合内，礼部尚书在散朝后私下密奏科场舞弊案，朝堂暗流涌动…" class="field-input resize-none"></textarea>
+
+        <!-- 回合数选择 -->
+        <div class="flex items-center justify-between gap-2 flex-wrap pt-1 bg-[#0d0f16] px-2.5 py-2 rounded border border-[#2b241d]">
+          <div class="flex items-center gap-2">
+            <span class="text-stone-300 font-semibold">持续注入回合数：</span>
+            <input type="number" id="guidance-short-turns" value="1" min="1" max="20" class="field-input !w-16 text-center !py-1">
+            <span class="text-stone-400">回合</span>
+          </div>
+          <div class="flex items-center gap-1 flex-wrap">
+            <button type="button" onclick="setGuidanceQuickTurns(1)" class="px-2 py-0.5 rounded bg-[#181a24] hover:bg-amber-950/60 border border-[#3a3026] text-[10px] text-stone-300">1轮</button>
+            <button type="button" onclick="setGuidanceQuickTurns(3)" class="px-2 py-0.5 rounded bg-[#181a24] hover:bg-amber-950/60 border border-[#3a3026] text-[10px] text-stone-300">3轮</button>
+            <button type="button" onclick="setGuidanceQuickTurns(5)" class="px-2 py-0.5 rounded bg-[#181a24] hover:bg-amber-950/60 border border-[#3a3026] text-[10px] text-stone-300">5轮</button>
+            <button type="button" onclick="setGuidanceQuickTurns(8)" class="px-2 py-0.5 rounded bg-[#181a24] hover:bg-amber-950/60 border border-[#3a3026] text-[10px] text-stone-300">8轮</button>
+          </div>
+        </div>
+
         <!-- 快捷锦囊填入 -->
-        <div class="flex gap-2 pt-1 flex-wrap">
+        <div class="flex gap-2 pt-0.5 flex-wrap">
           <span class="text-[10px] text-stone-500">快速填入:</span>
           <button onclick="quickFillGuidance('早朝上有御史弹劾权臣')" class="text-[10px] text-stone-400 hover:text-amber-300 underline">御史参劾</button>
           <button onclick="quickFillGuidance('后宫传来争风吃醋、落水生事的密报')" class="text-[10px] text-stone-400 hover:text-amber-300 underline">后宫异动</button>
@@ -1135,51 +1232,274 @@
   </div>
 </div>
 
-<!-- 5. 记忆与总结弹窗 (Memory) -->
+<!-- 5. 高级多维记忆与向量检索中心 (Memory Hub) -->
 <div id="modal-memory" class="modal-backdrop hidden" onclick="handleBackdropClick(event, 'modal-memory')">
-  <div class="modal-card max-w-2xl w-full p-5 flex flex-col max-h-[85vh] space-y-3" onclick="event.stopPropagation()">
-    <div class="flex items-center justify-between border-b border-[#3a3026] pb-3">
+  <div class="modal-card max-w-4xl w-full p-5 flex flex-col max-h-[90vh] space-y-3" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between border-b border-[#3a3026] pb-3 gap-2 flex-wrap">
       <div>
         <h2 class="text-base font-bold accent-light-text flex items-center gap-2">
-          <span>📜 国史实录 · 剧情记忆与压缩总结</span>
+          <span>📜 国史实录 · 多维高级记忆与向量中枢</span>
         </h2>
-        <p class="text-[11px] text-stone-400 mt-0.5">多轮对话产生遗忘时，史官将自动或手动将过往对话浓缩为精华纪要，防止上下文溢出。</p>
+        <p class="text-[11px] text-stone-400 mt-0.5">分层维护基石档案、人物关系网、短/长期记忆、剧情摘要与小纸条向量库，彻底解决长线剧情失忆。</p>
       </div>
-      <button onclick="closeModal('modal-memory')" class="text-stone-400 hover:text-white text-lg">✕</button>
+      <div class="flex items-center gap-2">
+        <button onclick="triggerFullMemoryDistill()" id="btn-trigger-summary" class="btn-primary px-3 py-1.5 rounded text-xs flex items-center gap-1">
+          <span>✨ 史官全维提炼</span>
+        </button>
+        <button onclick="closeModal('modal-memory')" class="text-stone-400 hover:text-white text-lg px-1">✕</button>
+      </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto space-y-3 pr-1 text-xs">
-      <div>
-        <label class="block text-stone-200 font-bold mb-1">👑 皇帝尊号与国统基石（永久置顶注入）</label>
-        <p class="text-stone-500 text-[10px] mb-1.5">记录国号、年号、皇帝姓名尊号、皇子字辈、性向取向、母族太后等永不遗忘的基础事实。</p>
-        <textarea id="memory-imperial-info" rows="3" placeholder="例如：国号【大晟】，年号【崇明】，皇帝自称【朕】，丞相【崔晏】，太后出自【博陵崔氏】…" class="field-input resize-none"></textarea>
-      </div>
+    <!-- 记忆子模块标签页 -->
+    <div class="flex gap-1.5 overflow-x-auto pb-1 border-b border-[#2b241d] text-xs" id="memory-module-tabs">
+      <button onclick="switchMemoryTab('overview')" class="tab-btn active" data-mtab="overview">👑 基石与节奏</button>
+      <button onclick="switchMemoryTab('relations')" class="tab-btn" data-mtab="relations">👥 人物关系 (<span id="mem-count-relations">0</span>)</button>
+      <button onclick="switchMemoryTab('tiers')" class="tab-btn" data-mtab="tiers">📑 剧情 / 短长期记忆</button>
+      <button onclick="switchMemoryTab('notes')" class="tab-btn" data-mtab="notes">🗒️ 小纸条 (<span id="mem-count-notes">0</span>)</button>
+      <button onclick="switchMemoryTab('vector')" class="tab-btn" data-mtab="vector">🧬 向量记忆引擎</button>
+    </div>
 
-      <div>
-        <div class="flex items-center justify-between mb-1">
-          <label class="text-stone-200 font-bold">📑 当前长效国史纪要（压缩总纲）</label>
-          <button onclick="triggerAiSummarize()" id="btn-trigger-summary" class="text-amber-400 hover:underline flex items-center gap-1 font-semibold">
-            <span>✨ 呼唤史官重新凝练</span>
-          </button>
-        </div>
-        <textarea id="memory-summary" rows="7" placeholder="这里是 AI 提炼的历史大事记、重要人物好感变迁、未解伏笔与朝局现状…" class="field-input resize-none leading-relaxed"></textarea>
-      </div>
+    <!-- 面板滚动区 -->
+    <div class="flex-1 overflow-y-auto pr-1 text-xs space-y-3">
 
-      <div class="p-3 bg-[#11131a] rounded-lg border border-[#3a3026] flex items-center justify-between">
+      <!-- Tab 1: 基石与自动记忆控制台 -->
+      <div id="mem-panel-overview" class="space-y-3">
         <div>
-          <span class="block text-stone-300 font-semibold">自动压缩触发阈值</span>
-          <span class="text-[10px] text-stone-500">累计对话达到此轮数后，后台自动静默压缩过往历史为摘要</span>
+          <label class="block text-stone-200 font-bold mb-1">👑 皇帝尊号与国统基石（永久置顶注入）</label>
+          <p class="text-stone-500 text-[10px] mb-1.5">记录国号、年号、皇帝姓名尊号、皇子字辈、性向取向、母族太后等永不遗忘的铁律事实。</p>
+          <textarea id="memory-imperial-info" rows="4" placeholder="例如：国号【大晟】，年号【崇明】，皇帝自称【朕】，丞相【崔晏】，太后出自【博陵崔氏】…" class="field-input resize-none leading-relaxed"></textarea>
         </div>
-        <div class="flex items-center gap-2">
-          <input type="number" id="auto-summary-threshold" value="20" min="6" max="100" class="field-input !w-16 text-center">
-          <span class="text-stone-400">轮</span>
+
+        <!-- 🤖 自动记忆精细控制台 -->
+        <div class="p-3.5 bg-[#11131a] rounded-xl border border-[#3a3026] space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap border-b border-[#25201b] pb-2.5">
+            <div>
+              <span class="block text-amber-200 font-bold">🤖 自动记忆设置（后台静默史官）</span>
+              <span class="text-[10px] text-stone-400">开启后每间隔设定轮次，自动调用总结模型更新下方勾选的记忆模块</span>
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="memory-auto-extract" checked class="w-4 h-4 accent-amber-500 cursor-pointer">
+              <span class="text-xs font-semibold text-emerald-300">启用自动记忆</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="p-2.5 bg-[#0b0d12] rounded-lg border border-[#2a231c] flex items-center justify-between gap-2">
+              <span class="text-stone-300">触发间隔</span>
+              <div class="flex items-center gap-1">
+                <span class="text-stone-500">每</span>
+                <input type="number" id="auto-summary-threshold" value="6" min="2" max="50" class="field-input !w-14 text-center !py-1">
+                <span class="text-stone-400">轮</span>
+              </div>
+            </div>
+            <label class="p-2.5 bg-[#0b0d12] rounded-lg border border-[#2a231c] flex items-center justify-between gap-2 cursor-pointer">
+              <span class="text-stone-300">新纸条自动建向量</span>
+              <input type="checkbox" id="auto-mem-vectorize" checked class="w-4 h-4 accent-amber-500">
+            </label>
+            <label class="p-2.5 bg-[#0b0d12] rounded-lg border border-[#2a231c] flex items-center justify-between gap-2 cursor-pointer">
+              <span class="text-stone-300">完成时轻量提示</span>
+              <input type="checkbox" id="auto-mem-toast" checked class="w-4 h-4 accent-amber-500">
+            </label>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-[11px] text-stone-400 font-semibold">自动提炼写入的记忆模块（不勾选则保留手动内容不被覆盖）：</div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <label class="flex items-center gap-1.5 p-2 rounded-lg bg-[#0b0d12] border border-[#2a231c] cursor-pointer text-stone-200 hover:border-amber-600/50">
+                <input type="checkbox" id="auto-mod-shortTerm" checked class="w-3.5 h-3.5 accent-amber-500">
+                <span>⚡ 短期记忆</span>
+              </label>
+              <label class="flex items-center gap-1.5 p-2 rounded-lg bg-[#0b0d12] border border-[#2a231c] cursor-pointer text-stone-200 hover:border-amber-600/50">
+                <input type="checkbox" id="auto-mod-plotSummary" checked class="w-3.5 h-3.5 accent-amber-500">
+                <span>📑 剧情总结</span>
+              </label>
+              <label class="flex items-center gap-1.5 p-2 rounded-lg bg-[#0b0d12] border border-[#2a231c] cursor-pointer text-stone-200 hover:border-amber-600/50">
+                <input type="checkbox" id="auto-mod-longTerm" checked class="w-3.5 h-3.5 accent-amber-500">
+                <span>🏛️ 长期记忆</span>
+              </label>
+              <label class="flex items-center gap-1.5 p-2 rounded-lg bg-[#0b0d12] border border-[#2a231c] cursor-pointer text-stone-200 hover:border-amber-600/50">
+                <input type="checkbox" id="auto-mod-relations" checked class="w-3.5 h-3.5 accent-amber-500">
+                <span>👥 人物关系</span>
+              </label>
+              <label class="flex items-center gap-1.5 p-2 rounded-lg bg-[#0b0d12] border border-[#2a231c] cursor-pointer text-stone-200 hover:border-amber-600/50">
+                <input type="checkbox" id="auto-mod-notes" checked class="w-3.5 h-3.5 accent-amber-500">
+                <span>🗒️ 小纸条</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-[#11131a] rounded-lg border border-amber-900/40 text-[11px] text-stone-400 leading-relaxed">
+          <span class="text-amber-300 font-bold">💡 多维注入顺序：</span>
+          玩家 User 档案 → 基石档案 → 人物关系表 → 长期记忆(伏笔/因果) → 剧情简要总结 → 短期记忆 → 置顶小纸条 + 向量语义召回的小纸条与历史记忆片段。
         </div>
       </div>
+
+      <!-- Tab 2: 人物关系 -->
+      <div id="mem-panel-relations" class="space-y-3 hidden">
+        <div class="flex items-center justify-between gap-2 flex-wrap bg-[#11131a] p-2.5 rounded-lg border border-[#3a3026]">
+          <span class="text-stone-300">追踪重要朝臣、后妃、宗室与暗桩的立场、好感度与最新动态。</span>
+          <button onclick="openRelationEditor(null)" class="btn-primary px-3 py-1 rounded text-xs">＋ 新增人物档案</button>
+        </div>
+
+        <!-- 行内快捷新增/编辑表单 -->
+        <div id="relation-editor-box" class="hidden p-3 bg-[#11131a] border border-amber-700/50 rounded-lg space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-300" id="rel-editor-title">新增人物关系</span>
+            <button onclick="closeRelationEditor()" class="text-stone-400 hover:text-white">✕</button>
+          </div>
+          <input type="hidden" id="rel-edit-id">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <input type="text" id="rel-edit-name" placeholder="姓名 (如: 崔晏)" class="field-input">
+            <input type="text" id="rel-edit-role" placeholder="身份/封号 (如: 左相)" class="field-input">
+            <input type="text" id="rel-edit-faction" placeholder="阵营/派系 (如: 世家党)" class="field-input">
+            <input type="text" id="rel-edit-affection" placeholder="好感/忠诚 (如: 忌惮 35)" class="field-input">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" id="rel-edit-status" placeholder="当前状态 (如: 称病休沐/侍寝禁足)" class="field-input">
+            <input type="text" id="rel-edit-notes" placeholder="核心牵绊、秘密把柄或近期互动备注..." class="field-input sm:col-span-2">
+          </div>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeRelationEditor()" class="btn-top">取消</button>
+            <button onclick="saveRelationItem()" class="btn-primary px-3 py-1 rounded text-xs">保存人物</button>
+          </div>
+        </div>
+
+        <div id="memory-relations-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- 动态渲染 -->
+        </div>
+      </div>
+
+      <!-- Tab 3: 剧情简要总结 + 短期记忆 + 长期记忆 -->
+      <div id="mem-panel-tiers" class="space-y-3 hidden">
+        <div class="bg-[#11131a] p-3 rounded-lg border border-[#3a3026] space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-emerald-300">⚡ 短期记忆（近 3~5 轮场景细节与人物即时状态）</label>
+            <span class="text-[10px] text-stone-500">保持连贯动作、情绪、当下时间地点</span>
+          </div>
+          <textarea id="memory-short-term" rows="4" placeholder="记录刚刚发生的关键对话、所处宫殿时辰、人物当下情绪与未收尾的即时互动…" class="field-input resize-none leading-relaxed"></textarea>
+        </div>
+
+        <div class="bg-[#11131a] p-3 rounded-lg border border-[#3a3026] space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-amber-200">📑 剧情简要总结（编年大事记）</label>
+            <span class="text-[10px] text-stone-500">按时间线压缩的历史主线脉络</span>
+          </div>
+          <textarea id="memory-summary" rows="5" placeholder="这里是 AI 提炼的编年大事记、已完结的朝政/后宫事件、局势演进脉络…" class="field-input resize-none leading-relaxed"></textarea>
+        </div>
+
+        <div class="bg-[#11131a] p-3 rounded-lg border border-[#3a3026] space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-purple-300">🏛️ 长期记忆（深层因果、未解伏笔、誓言与暗线）</label>
+            <span class="text-[10px] text-stone-500">跨数十回合不衰减的核心底牌</span>
+          </div>
+          <textarea id="memory-long-term" rows="4" placeholder="记录长线伏笔、人物秘密、未兑现的承诺、深层政治交易与暗流仇怨…" class="field-input resize-none leading-relaxed"></textarea>
+        </div>
+      </div>
+
+      <!-- Tab 4: 小纸条库（配合向量语义召回） -->
+      <div id="mem-panel-notes" class="space-y-3 hidden">
+        <div class="flex items-center justify-between gap-2 flex-wrap bg-[#11131a] p-2.5 rounded-lg border border-[#3a3026]">
+          <span class="text-stone-300">随时记录零碎线索、私密约定或人物癖好；可设为📌常驻，或交给🧬向量引擎按语境自动唤起。</span>
+          <button onclick="openNoteEditor(null)" class="btn-primary px-3 py-1 rounded text-xs">＋ 写一张小纸条</button>
+        </div>
+
+        <!-- 小纸条行内编辑器 -->
+        <div id="note-editor-box" class="hidden p-3 bg-[#11131a] border border-amber-700/50 rounded-lg space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-300" id="note-editor-title">新小纸条</span>
+            <button onclick="closeNoteEditor()" class="text-stone-400 hover:text-white">✕</button>
+          </div>
+          <input type="hidden" id="note-edit-id">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" id="note-edit-title" placeholder="纸条标题 (如: 萧贵妃袖中密信)" class="field-input">
+            <input type="text" id="note-edit-tags" placeholder="标签，逗号隔开 (如: 萧贵妃, 秘辛, 玉佩)" class="field-input">
+          </div>
+          <textarea id="note-edit-content" rows="3" placeholder="记录细节内容，向量引擎将依据内容语义在恰当剧情时自动调取..." class="field-input resize-none"></textarea>
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2 cursor-pointer text-stone-300">
+              <input type="checkbox" id="note-edit-pinned" class="w-4 h-4 accent-amber-500">
+              <span>📌 置顶常驻（每轮必注入，无需检索）</span>
+            </label>
+            <div class="flex gap-2">
+              <button onclick="closeNoteEditor()" class="btn-top">取消</button>
+              <button onclick="saveNoteItem()" class="btn-primary px-3 py-1 rounded text-xs">保存纸条</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="memory-notes-list" class="space-y-2">
+          <!-- 动态渲染 -->
+        </div>
+      </div>
+
+      <!-- Tab 5: 向量记忆引擎设置与检索测试 -->
+      <div id="mem-panel-vector" class="space-y-3 hidden">
+        <div class="p-3 bg-[#11131a] rounded-lg border border-[#3a3026] space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="vec-enabled" checked class="w-4 h-4 accent-amber-500">
+              <span class="font-bold text-amber-200">🧬 启用向量语义记忆召回 (RAG)</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="rebuildAllNoteEmbeddings()" id="btn-rebuild-vec" class="btn-top text-amber-300">🔄 重建小纸条向量索引</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-stone-300 mb-1">向量检索引擎模式</label>
+              <select id="vec-mode" onchange="toggleVectorApiFields()" class="field-input">
+                <option value="local">⚡ 本地免 API 语义引擎（零费用/离线可用）</option>
+                <option value="api">☁️ 远程 Embedding API（高精度语义向量）</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-stone-300 mb-1">每轮最多召回条数 (Top-K)</label>
+              <input type="number" id="vec-topk" value="4" min="1" max="12" class="field-input">
+            </div>
+            <div>
+              <label class="block text-stone-300 mb-1">最低相似度阈值 (0.05~0.9)</label>
+              <input type="number" id="vec-min-score" value="0.12" min="0.02" max="0.9" step="0.02" class="field-input">
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 cursor-pointer text-stone-300">
+            <input type="checkbox" id="vec-include-history" checked class="w-4 h-4 accent-amber-500">
+            <span>同时对「超出上下文窗口的早期历史对话」进行向量回溯召回（解决后期剧情遗忘）</span>
+          </label>
+
+          <!-- 远程 Embedding API 统一托管提示 -->
+          <div id="vec-api-fields" class="hidden pt-2.5 border-t border-[#2b241d]">
+            <div class="p-3 bg-[#0b0d12] rounded-lg border border-amber-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="space-y-0.5 min-w-0">
+                <div class="text-amber-200 font-semibold">☁️ 远程向量 API 已统一归口至【大模型 API 设置】</div>
+                <div id="vec-api-summary-status" class="text-[11px] text-stone-400 truncate">正在读取向量 API 配置...</div>
+              </div>
+              <button type="button" onclick="openVectorApiInSettings()" class="btn-primary px-3 py-1.5 rounded text-xs flex-shrink-0">⚙️ 前往 API 设置配置向量接口</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 实时检索预览测试 -->
+        <div class="p-3 bg-[#11131a] rounded-lg border border-[#3a3026] space-y-2">
+          <div class="font-bold text-stone-200">🔍 向量召回模拟测试</div>
+          <div class="flex gap-2">
+            <input type="text" id="vec-test-query" placeholder="输入一句玩家指令或关键词，测试哪些小纸条与历史记忆会被召回..." class="field-input flex-1">
+            <button type="button" onclick="runVectorTestPreview()" class="btn-top text-emerald-300 flex-shrink-0">测试召回</button>
+          </div>
+          <div id="vec-test-results" class="space-y-1.5 text-[11px] text-stone-400"></div>
+        </div>
+      </div>
+
     </div>
 
-    <div class="border-t border-[#3a3026] pt-3 flex justify-end gap-2">
-      <button onclick="closeModal('modal-memory')" class="btn-top">关闭</button>
-      <button onclick="saveMemorySettings()" class="btn-primary px-4 py-1.5 rounded text-xs">保存记忆设定</button>
+    <div class="border-t border-[#3a3026] pt-3 flex items-center justify-between gap-2">
+      <span id="memory-status-hint" class="text-[11px] text-stone-500">修改会自动同步至双引擎存档</span>
+      <div class="flex gap-2">
+        <button onclick="closeModal('modal-memory')" class="btn-top">关闭</button>
+        <button onclick="saveMemorySettings()" class="btn-primary px-4 py-1.5 rounded text-xs">保存全部记忆设定</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1326,7 +1646,6 @@
       </div>
 
     </div>
-</div>
 
     <div class="border-t border-[#3a3026] pt-3 flex justify-end gap-2">
       <button onclick="closeModal('modal-settings')" class="btn-primary px-4 py-1.5 rounded text-xs">完成</button>
@@ -1402,6 +1721,89 @@
         <button onclick="closeMsgEditor()" class="btn-top">取消</button>
         <button onclick="saveMsgEditor()" class="btn-primary px-4 py-1.5 rounded text-xs">保存修改</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 9. 全局 User 玩家档案库弹窗 (大厅与文游内双端通用) -->
+<div id="modal-user-profiles" class="modal-backdrop hidden" style="z-index: 65;" onclick="handleBackdropClick(event, 'modal-user-profiles')">
+  <div class="modal-card max-w-4xl w-full p-5 flex flex-col max-h-[90vh] space-y-3" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between border-b border-[#3a3026] pb-3 gap-2 flex-wrap">
+      <div>
+        <h2 class="text-base font-bold text-emerald-300 flex items-center gap-2">
+          <span>👤 全局 User 玩家档案库</span>
+        </h2>
+        <p class="text-[11px] text-stone-400 mt-0.5">跨文游全局保存你的多套主角档案；支持在大厅或文游内随时一键载入，推理时自动高优注入人设。</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openUserProfileEditor(null)" class="btn-primary px-3 py-1.5 rounded text-xs">＋ 新建档案</button>
+        <button onclick="closeModal('modal-user-profiles')" class="text-stone-400 hover:text-white text-lg px-1">✕</button>
+      </div>
+    </div>
+
+    <!-- 当前已载入档案状态栏 -->
+    <div id="user-profile-active-banner" class="hidden p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-700/50 text-xs"></div>
+
+    <div class="flex-1 overflow-y-auto pr-1 space-y-3 text-xs">
+      <!-- 行内新建/编辑 User 档案表单 -->
+      <div id="user-profile-editor-box" class="hidden p-3.5 bg-[#11131a] border border-emerald-700/50 rounded-xl space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-emerald-300" id="up-editor-title">新建全局 User 档案</span>
+          <button onclick="closeUserProfileEditor()" class="text-stone-400 hover:text-white">✕</button>
+        </div>
+        <input type="hidden" id="up-edit-id">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div>
+            <label class="block text-stone-400 text-[10px] mb-1">档案名 / 主角姓名 *</label>
+            <input type="text" id="up-edit-name" placeholder="例如：萧景珩 / 霜酱" class="field-input">
+          </div>
+          <div>
+            <label class="block text-stone-400 text-[10px] mb-1">性别 / 性向</label>
+            <input type="text" id="up-edit-gender" placeholder="例如：男 / 女 / 双性 / 皆可" class="field-input">
+          </div>
+          <div>
+            <label class="block text-stone-400 text-[10px] mb-1">身份 / 称谓头衔</label>
+            <input type="text" id="up-edit-identity" placeholder="例如：少年天子 / 冷宫皇子" class="field-input">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-stone-400 text-[10px] mb-1">外貌与气质特征</label>
+            <textarea id="up-edit-appearance" rows="2" placeholder="容貌、身形、嗓音、衣着标志、神态气质…" class="field-input resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-stone-400 text-[10px] mb-1">性格底色与处事风格</label>
+            <textarea id="up-edit-personality" rows="2" placeholder="腹黑隐忍、外冷内热、杀伐果断或风流多情…" class="field-input resize-none"></textarea>
+          </div>
+        </div>
+        <div>
+          <label class="block text-stone-400 text-[10px] mb-1">身世背景与过往经历</label>
+          <textarea id="up-edit-background" rows="2" placeholder="出身经历、执念目标、隐藏秘密或初始金手指…" class="field-input resize-none"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-stone-400 text-[10px] mb-1">互动偏好 / 剧情雷区</label>
+            <textarea id="up-edit-preferences" rows="2" placeholder="希望 AI 如何称呼自己、偏好的情感拉扯节奏或绝对雷区…" class="field-input resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-stone-400 text-[10px] mb-1">补充设定（可选）</label>
+            <textarea id="up-edit-extra" rows="2" placeholder="特殊体质、专属随身信物或其他补充备注…" class="field-input resize-none"></textarea>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button onclick="closeUserProfileEditor()" class="btn-top">取消</button>
+          <button onclick="saveUserProfileItem()" class="btn-primary px-4 py-1.5 rounded text-xs">保存档案</button>
+        </div>
+      </div>
+
+      <!-- 档案卡片列表 -->
+      <div id="user-profiles-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- 动态渲染 -->
+      </div>
+    </div>
+
+    <div class="border-t border-[#3a3026] pt-3 flex justify-end">
+      <button onclick="closeModal('modal-user-profiles')" class="btn-top">关闭</button>
     </div>
   </div>
 </div>
@@ -1784,17 +2186,55 @@ let gameState = {
       apiKey: '',
       model: 'deepseek-chat',
       temperature: 0.3
+    },
+    embedding: {
+      baseUrl: '',
+      apiKey: '',
+      model: 'BAAI/bge-m3'
     }
   },
   apiPresets: [], // 玩家自建供应商预设列表 [{id, name, baseUrl, apiKey, model}]
+  userProfiles: [], // 全局 User 玩家档案库 [{id, name, identity, gender, appearance, personality, background, preferences, extra, updatedAt}]
+  activeUserProfileId: '', // 当前文游已载入的 User 档案 ID
   guidance: {
     permanent: '保持半文半白的古朴典雅帝王叙事；多白描环境细节；严格恪守文游设定的四象限情感张力；遵循朝廷规矩与帝王尊卑；选项具有深刻的政治或后宫因果律。',
-    shortTerm: ''
+    shortTerm: '',
+    shortTermTurns: 1,
+    shortTermRemaining: 0
   },
   memory: {
     imperialInfo: '',
     summary: '',
-    autoSummaryThreshold: 20
+    plotSummary: '',
+    shortTerm: '',
+    longTerm: '',
+    relations: [], // [{id, name, role, faction, affection, status, notes}]
+    notes: [],     // [{id, title, content, tags:[], pinned:false, createdAt, embedding:null}]
+    autoSummaryThreshold: 12,
+    autoExtractEnabled: true,
+    autoConfig: {
+      enabled: true,
+      everyTurns: 6,
+      modules: {
+        shortTerm: true,
+        plotSummary: true,
+        longTerm: true,
+        relations: true,
+        notes: true
+      },
+      autoVectorize: true,
+      silentToast: true
+    },
+    vector: {
+      enabled: true,
+      mode: 'local', // 'local' (免API中文语义N-gram+TFIDF) | 'api' (OpenAI兼容 /embeddings)
+      baseUrl: '',
+      apiKey: '',
+      model: 'BAAI/bge-m3',
+      topK: 4,
+      minScore: 0.12,
+      includeHistory: true
+    }
   },
   settings: {
     theme: 'gold',
@@ -1871,6 +2311,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   safeRun('renderMessages', renderMessages);
   safeRun('updateContextCounter', updateContextCounter);
   safeRun('checkApiStatus', checkApiStatus);
+  safeRun('renderUserProfilesUI', renderUserProfilesUI);
   safeRun('initPortalAndGameView', initPortalAndGameView);
   safeRun('initSavedCustomFonts', initSavedCustomFonts);
 });
@@ -1984,6 +2425,8 @@ function getCleanGameStateForStorage(forIndexedDB = false) {
   return {
     api: gameState.api,
     apiPresets: gameState.apiPresets || [],
+    userProfiles: gameState.userProfiles || [],
+    activeUserProfileId: gameState.activeUserProfileId || '',
     guidance: gameState.guidance,
     memory: gameState.memory,
     settings: Object.assign({}, s, {
@@ -2000,9 +2443,12 @@ function getCleanGameStateForStorage(forIndexedDB = false) {
       id: k.id,
       name: k.name,
       type: k.type,
+      subType: k.subType || '',
       keys: k.keys,
       content: k.content,
       enabled: k.enabled,
+      position: k.position || 'system_bottom',
+      depth: Number.isFinite(Number(k.depth)) ? Number(k.depth) : 4,
       finishRule: k.finishRule || '',
       date: k.date || '',
       forceTrigger: !!k.forceTrigger
@@ -2013,23 +2459,55 @@ function getCleanGameStateForStorage(forIndexedDB = false) {
   };
 }
 
+let _saveDebounceTimer = null;
+// 防抖保存（用于滑块拖动等高频操作，避免卡顿）
+function scheduleSaveToLocalStorage(delay = 360) {
+  if (_saveDebounceTimer) clearTimeout(_saveDebounceTimer);
+  _saveDebounceTimer = setTimeout(() => {
+    _saveDebounceTimer = null;
+    saveToLocalStorageAsync();
+  }, delay);
+}
+
+// 异步空闲落盘（不阻塞主线程渲染与打字）
+function saveToLocalStorageAsync() {
+  const runner = () => saveToLocalStorage();
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(runner, { timeout: 600 });
+  } else {
+    setTimeout(runner, 0);
+  }
+}
+
 // 保存存档：同时向 LocalStorage 与 IndexedDB 双写
 function saveToLocalStorage() {
+  if (_saveDebounceTimer) {
+    clearTimeout(_saveDebounceTimer);
+    _saveDebounceTimer = null;
+  }
   const lsState = getCleanGameStateForStorage(false);
   const idbState = getCleanGameStateForStorage(true);
+
+  // LocalStorage 剔除大体积浮点向量数组，由 IndexedDB 承载完整向量缓存
+  if (lsState.memory && Array.isArray(lsState.memory.notes)) {
+    lsState.memory = Object.assign({}, lsState.memory, {
+      notes: lsState.memory.notes.map(n => Object.assign({}, n, { embedding: null }))
+    });
+  }
 
   // 1. 写入 LocalStorage
   try {
     localStorage.setItem('EMPEROR2_GAME_SAVE_V2', JSON.stringify(lsState));
   } catch(e) {
     try {
-      // 降级只存核心数据（对话 + API + 记忆 + 设置）
       const minState = {
         messages: gameState.messages || [],
         api: gameState.api,
         apiPresets: gameState.apiPresets || [],
+        userProfiles: gameState.userProfiles || [],
+        activeUserProfileId: gameState.activeUserProfileId || '',
         guidance: gameState.guidance,
-        memory: gameState.memory,
+        memory: lsState.memory,
         activeView: currentActiveView || 'portal',
         savedAt: Date.now()
       };
@@ -2114,11 +2592,48 @@ async function loadFromLocalStorage() {
   }
 
   if (!Array.isArray(gameState.apiPresets)) gameState.apiPresets = [];
+  if (!Array.isArray(gameState.userProfiles)) gameState.userProfiles = [];
+  if (typeof gameState.activeUserProfileId !== 'string') gameState.activeUserProfileId = '';
+
+  // 兼容旧存档：把 memory.vector 的旧向量 API 字段迁移到 gameState.api.embedding
+  if (!gameState.api.embedding) {
+    gameState.api.embedding = { baseUrl: '', apiKey: '', model: 'BAAI/bge-m3' };
+  }
+  if (gameState.memory && gameState.memory.vector) {
+    if (!gameState.api.embedding.baseUrl && gameState.memory.vector.baseUrl) {
+      gameState.api.embedding.baseUrl = gameState.memory.vector.baseUrl;
+    }
+    if (!gameState.api.embedding.apiKey && gameState.memory.vector.apiKey) {
+      gameState.api.embedding.apiKey = gameState.memory.vector.apiKey;
+    }
+    if ((!gameState.api.embedding.model || gameState.api.embedding.model === 'BAAI/bge-m3') && gameState.memory.vector.model) {
+      gameState.api.embedding.model = gameState.memory.vector.model;
+    }
+  }
+
   if (!gameState.knowledges || gameState.knowledges.length === 0) {
     gameState.knowledges = JSON.parse(JSON.stringify(DEFAULT_WORLD_DATA.knowledges));
+  } else {
+    // 兼容旧存档：补齐世界书注入位置与对话深度默认值
+    gameState.knowledges.forEach(k => {
+      if (!k.position) k.position = 'system_bottom';
+      if (!Number.isFinite(Number(k.depth))) k.depth = 4;
+    });
   }
   if (!gameState.prompts || gameState.prompts.length === 0) {
     gameState.prompts = JSON.parse(JSON.stringify(DEFAULT_PROMPTS));
+  }
+
+  // 兼容旧存档：补齐短期剧情引导回合数
+  if (!gameState.guidance) gameState.guidance = { permanent: '', shortTerm: '', shortTermTurns: 1, shortTermRemaining: 0 };
+  if (!Number.isFinite(Number(gameState.guidance.shortTermTurns))) gameState.guidance.shortTermTurns = 1;
+  if (!Number.isFinite(Number(gameState.guidance.shortTermRemaining))) {
+    gameState.guidance.shortTermRemaining = gameState.guidance.shortTerm ? gameState.guidance.shortTermTurns : 0;
+  }
+
+  // 兼容旧存档：迁移 summary -> plotSummary 并确保高级记忆各子模块完整
+  if (typeof ensureMemoryStructure === 'function') {
+    ensureMemoryStructure();
   }
 
   // 若没有有效对话，载入开局剧情
@@ -2207,22 +2722,19 @@ function handleBackdropClick(event, id) {
 // ==================== 1. API 配置与自建预设/拉取模型 ====================
 function switchApiTab(tab) {
   currentActiveApiTab = tab;
-  const mainBtn = document.getElementById('tab-api-main-btn');
-  const sumBtn = document.getElementById('tab-api-summary-btn');
-  const mainPanel = document.getElementById('api-panel-main');
-  const sumPanel = document.getElementById('api-panel-summary');
-
-  if (tab === 'main') {
-    mainBtn.classList.add('active');
-    sumBtn.classList.remove('active');
-    mainPanel.classList.remove('hidden');
-    sumPanel.classList.add('hidden');
-  } else {
-    sumBtn.classList.add('active');
-    mainBtn.classList.remove('active');
-    sumPanel.classList.remove('hidden');
-    mainPanel.classList.add('hidden');
-  }
+  const tabs = ['main', 'summary', 'embedding'];
+  tabs.forEach(t => {
+    const btn = document.getElementById(`tab-api-${t}-btn`);
+    const panel = document.getElementById(`api-panel-${t}`);
+    if (btn) {
+      if (t === tab) btn.classList.add('active');
+      else btn.classList.remove('active');
+    }
+    if (panel) {
+      if (t === tab) panel.classList.remove('hidden');
+      else panel.classList.add('hidden');
+    }
+  });
 }
 
 // 渲染玩家自建预设列表
@@ -2343,6 +2855,12 @@ function applyApiPreset(key) {
     document.getElementById('api-base-url').value = preset.baseUrl;
     document.getElementById('api-model').value = preset.model;
     showToast(`已填入【${preset.name}】接口地址与推荐模型`);
+  } else if (currentActiveApiTab === 'embedding') {
+    const embUrlEl = document.getElementById('api-embedding-base-url');
+    const embModelEl = document.getElementById('api-embedding-model');
+    if (embUrlEl) embUrlEl.value = preset.baseUrl;
+    if (embModelEl) embModelEl.value = key === 'openai' ? 'text-embedding-3-small' : 'BAAI/bge-m3';
+    showToast(`已填入【${preset.name}】向量接口地址与推荐 Embedding 模型`);
   } else {
     document.getElementById('api-summary-base-url').value = preset.baseUrl;
     document.getElementById('api-summary-model').value = preset.summaryModel || preset.model;
@@ -2350,19 +2868,20 @@ function applyApiPreset(key) {
   }
 }
 
-// 动态拉取远程模型列表
+// 动态拉取远程模型列表 (支持 main / summary / embedding)
 async function fetchRemoteModels(type) {
   const isMain = type === 'main';
-  const urlInput = document.getElementById(isMain ? 'api-base-url' : 'api-summary-base-url');
-  const keyInput = document.getElementById(isMain ? 'api-key' : 'api-summary-key');
-  const btn = document.getElementById(isMain ? 'btn-fetch-models-main' : 'btn-fetch-models-summary');
-  const select = document.getElementById(isMain ? 'api-model-select-main' : 'api-model-select-summary');
-  const statusDiv = document.getElementById(isMain ? 'fetch-model-status-main' : 'fetch-model-status-summary');
+  const isEmb = type === 'embedding';
+  const urlInput = document.getElementById(isMain ? 'api-base-url' : (isEmb ? 'api-embedding-base-url' : 'api-summary-base-url'));
+  const keyInput = document.getElementById(isMain ? 'api-key' : (isEmb ? 'api-embedding-key' : 'api-summary-key'));
+  const btn = document.getElementById(`btn-fetch-models-${type}`);
+  const select = document.getElementById(`api-model-select-${type}`);
+  const statusDiv = document.getElementById(`fetch-model-status-${type}`);
 
-  let baseUrl = urlInput.value.trim().replace(/\/+$/, '');
-  let apiKey = keyInput.value.trim();
+  let baseUrl = (urlInput?.value || '').trim().replace(/\/+$/, '');
+  let apiKey = (keyInput?.value || '').trim();
 
-  // 若总结接口为空，回退使用主接口配置
+  // 若总结或向量接口留空，回退使用主接口配置
   if (!isMain) {
     if (!baseUrl) baseUrl = document.getElementById('api-base-url').value.trim().replace(/\/+$/, '');
     if (!apiKey) apiKey = document.getElementById('api-key').value.trim();
@@ -2370,84 +2889,73 @@ async function fetchRemoteModels(type) {
 
   if (!baseUrl) {
     alert('请先输入 API Base URL 地址！');
-    urlInput.focus();
+    if (urlInput) urlInput.focus();
     return;
   }
 
-  btn.disabled = true;
-  btn.innerHTML = `<span>⏳ 正在拉取中...</span>`;
-  statusDiv.classList.remove('hidden');
-  statusDiv.textContent = '正在连接远程 /models 接口查询可用模型...';
-  statusDiv.className = 'text-[10px] text-amber-400 mt-1';
+  if (btn) { btn.disabled = true; btn.innerHTML = `<span>⏳ 正在拉取中...</span>`; }
+  if (statusDiv) {
+    statusDiv.classList.remove('hidden');
+    statusDiv.textContent = '正在连接远程 /models 接口查询可用模型...';
+    statusDiv.className = 'text-[10px] text-amber-400 mt-1';
+  }
 
   try {
-    const modelsUrl = baseUrl.endsWith('/v1') ? `${baseUrl}/models` : `${baseUrl}/models`;
+    const modelsUrl = `${baseUrl}/models`;
+    const headers = { 'Content-Type': 'application/json' };
+    if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
 
-    const headers = {
-      'Content-Type': 'application/json'
-    };
-    if (apiKey) {
-      headers['Authorization'] = `Bearer ${apiKey}`;
-    }
-
-    const res = await fetch(modelsUrl, {
-      method: 'GET',
-      headers: headers
-    });
-
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-    }
+    const res = await fetch(modelsUrl, { method: 'GET', headers });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
 
     const data = await res.json();
     let modelList = [];
+    if (Array.isArray(data.data)) modelList = data.data.map(m => m.id).filter(Boolean);
+    else if (Array.isArray(data.models)) modelList = data.models.map(m => m.id || m.name).filter(Boolean);
+    else if (Array.isArray(data)) modelList = data.map(m => m.id || m).filter(Boolean);
 
-    if (Array.isArray(data.data)) {
-      modelList = data.data.map(m => m.id).filter(Boolean);
-    } else if (Array.isArray(data.models)) {
-      modelList = data.models.map(m => m.id || m.name).filter(Boolean);
-    } else if (Array.isArray(data)) {
-      modelList = data.map(m => m.id || m).filter(Boolean);
-    }
+    if (modelList.length === 0) throw new Error('远程返回的数据中未解析到有效的模型 ID 列表');
 
-    if (modelList.length === 0) {
-      throw new Error('远程返回的数据中未解析到有效的模型 ID 列表');
-    }
-
-    // 模型排序，优先把主流对话模型前置
+    // 按场景优先排序
     modelList.sort((a, b) => {
       const aLower = a.toLowerCase();
       const bLower = b.toLowerCase();
-      const isChatA = aLower.includes('chat') || aLower.includes('deepseek') || aLower.includes('gpt');
-      const isChatB = bLower.includes('chat') || bLower.includes('deepseek') || bLower.includes('gpt');
-      if (isChatA && !isChatB) return -1;
-      if (!isChatA && isChatB) return 1;
+      const priA = isEmb
+        ? (aLower.includes('embed') || aLower.includes('bge') || aLower.includes('e5') || aLower.includes('m3e'))
+        : (aLower.includes('chat') || aLower.includes('deepseek') || aLower.includes('gpt'));
+      const priB = isEmb
+        ? (bLower.includes('embed') || bLower.includes('bge') || bLower.includes('e5') || bLower.includes('m3e'))
+        : (bLower.includes('chat') || bLower.includes('deepseek') || bLower.includes('gpt'));
+      if (priA && !priB) return -1;
+      if (!priA && priB) return 1;
       return a.localeCompare(b);
     });
 
-    // 填充至 select 下拉列表
-    select.innerHTML = `<option value="">-- 选择模型 (${modelList.length}个) --</option>` +
-      modelList.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-
-    select.classList.remove('hidden');
-    statusDiv.textContent = `✅ 成功拉取到 ${modelList.length} 个模型！请在右侧下拉菜单直接选取。`;
-    statusDiv.className = 'text-[10px] text-emerald-400 mt-1 font-semibold';
+    if (select) {
+      select.innerHTML = `<option value="">-- 选择模型 (${modelList.length}个) --</option>` +
+        modelList.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      select.classList.remove('hidden');
+    }
+    if (statusDiv) {
+      statusDiv.textContent = `✅ 成功拉取到 ${modelList.length} 个模型！请在右侧下拉菜单直接选取。`;
+      statusDiv.className = 'text-[10px] text-emerald-400 mt-1 font-semibold';
+    }
     showToast(`成功获取 ${modelList.length} 个模型`);
-
   } catch(err) {
-    statusDiv.textContent = `❌ 拉取失败: ${err.message} (若接口不支持 /models 可直接手动输入模型名称)`;
-    statusDiv.className = 'text-[10px] text-red-400 mt-1';
+    if (statusDiv) {
+      statusDiv.textContent = `❌ 拉取失败: ${err.message} (若接口不支持 /models 可直接手动输入模型名称)`;
+      statusDiv.className = 'text-[10px] text-red-400 mt-1';
+    }
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = `<span>📡 拉取模型列表</span>`;
+    if (btn) { btn.disabled = false; btn.innerHTML = `<span>📡 拉取模型列表</span>`; }
   }
 }
 
 function applySelectedModel(type) {
-  const isMain = type === 'main';
-  const select = document.getElementById(isMain ? 'api-model-select-main' : 'api-model-select-summary');
-  const input = document.getElementById(isMain ? 'api-model' : 'api-summary-model');
-  if (select.value) {
+  const select = document.getElementById(`api-model-select-${type}`);
+  const inputId = type === 'main' ? 'api-model' : (type === 'embedding' ? 'api-embedding-model' : 'api-summary-model');
+  const input = document.getElementById(inputId);
+  if (select && select.value && input) {
     input.value = select.value;
     showToast(`已选定模型: ${select.value}`);
   }
@@ -2479,10 +2987,23 @@ function saveApiSettings() {
     temperature: parseFloat(document.getElementById('api-summary-temp').value)
   };
 
+  // 统一保存向量记忆 Embedding API 配置
+  const embUrl = (document.getElementById('api-embedding-base-url')?.value || '').trim().replace(/\/+$/, '');
+  const embKey = (document.getElementById('api-embedding-key')?.value || '').trim();
+  const embModel = (document.getElementById('api-embedding-model')?.value || '').trim() || 'BAAI/bge-m3';
+  gameState.api.embedding = { baseUrl: embUrl, apiKey: embKey, model: embModel };
+
+  if (gameState.memory && gameState.memory.vector) {
+    gameState.memory.vector.baseUrl = embUrl;
+    gameState.memory.vector.apiKey = embKey;
+    gameState.memory.vector.model = embModel;
+  }
+
   saveToLocalStorage();
   checkApiStatus();
+  if (typeof updateVectorApiStatusBadge === 'function') updateVectorApiStatusBadge();
   closeModal('modal-api');
-  showToast('API 接口与模型参数已保存！');
+  showToast('API 接口（含主对话 / 总结 / 向量）已保存！');
 }
 
 function checkApiStatus() {
@@ -2498,17 +3019,23 @@ async function testConnection(type) {
   let url = '';
   let key = '';
   let model = '';
-  const resultSpan = document.getElementById(type === 'main' ? 'test-result-main' : 'test-result-summary');
-  const btn = document.getElementById(type === 'main' ? 'btn-test-main' : 'btn-test-summary');
+  const resultSpan = document.getElementById(`test-result-${type}`);
+  const btn = document.getElementById(`btn-test-${type}`);
+
+  const mainUrl = document.getElementById('api-base-url').value.trim().replace(/\/+$/, '');
+  const mainKey = document.getElementById('api-key').value.trim();
+  const mainModel = document.getElementById('api-model').value.trim();
 
   if (type === 'main') {
-    url = document.getElementById('api-base-url').value.trim().replace(/\/+$/, '');
-    key = document.getElementById('api-key').value.trim();
-    model = document.getElementById('api-model').value.trim();
+    url = mainUrl; key = mainKey; model = mainModel;
+  } else if (type === 'embedding') {
+    url = (document.getElementById('api-embedding-base-url')?.value || '').trim().replace(/\/+$/, '') || mainUrl;
+    key = (document.getElementById('api-embedding-key')?.value || '').trim() || mainKey;
+    model = (document.getElementById('api-embedding-model')?.value || '').trim() || 'BAAI/bge-m3';
   } else {
-    url = document.getElementById('api-summary-base-url').value.trim().replace(/\/+$/, '') || document.getElementById('api-base-url').value.trim().replace(/\/+$/, '');
-    key = document.getElementById('api-summary-key').value.trim() || document.getElementById('api-key').value.trim();
-    model = document.getElementById('api-summary-model').value.trim() || document.getElementById('api-model').value.trim();
+    url = document.getElementById('api-summary-base-url').value.trim().replace(/\/+$/, '') || mainUrl;
+    key = document.getElementById('api-summary-key').value.trim() || mainKey;
+    model = document.getElementById('api-summary-model').value.trim() || mainModel;
   }
 
   if (!url || !key || !model) {
@@ -2516,37 +3043,61 @@ async function testConnection(type) {
     return;
   }
 
-  btn.disabled = true;
-  resultSpan.textContent = '正在测试连接...';
-  resultSpan.className = 'text-[11px] text-amber-400';
+  if (btn) btn.disabled = true;
+  if (resultSpan) {
+    resultSpan.textContent = '正在测试连接...';
+    resultSpan.className = 'text-[11px] text-amber-400';
+  }
 
   try {
-    const res = await fetch(`${url}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${key}`
-      },
-      body: JSON.stringify({
-        model: model,
-        messages: [{ role: 'user', content: '测试连通性，请回复四个字：连接成功。' }],
-        max_tokens: 30
-      })
-    });
-    const data = await res.json();
-    if (res.ok && data.choices && data.choices[0]) {
-      resultSpan.textContent = `✅ 连通成功: ${data.choices[0].message.content.trim()}`;
-      resultSpan.className = 'text-[11px] text-emerald-400 font-semibold';
+    if (type === 'embedding') {
+      const res = await fetch(`${url}/embeddings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+        body: JSON.stringify({ model, input: '向量接口连通性测试' })
+      });
+      const data = await res.json();
+      const emb = data?.data?.[0]?.embedding;
+      if (res.ok && Array.isArray(emb) && emb.length > 0) {
+        resultSpan.textContent = `✅ 向量接口连通成功！维度: ${emb.length} 维`;
+        resultSpan.className = 'text-[11px] text-emerald-400 font-semibold';
+      } else {
+        resultSpan.textContent = `❌ 失败: ${data.error?.message || res.statusText}`;
+        resultSpan.className = 'text-[11px] text-red-400';
+      }
     } else {
-      resultSpan.textContent = `❌ 失败: ${data.error?.message || res.statusText}`;
-      resultSpan.className = 'text-[11px] text-red-400';
+      const res = await fetch(`${url}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'user', content: '测试连通性，请回复四个字：连接成功。' }],
+          max_tokens: 30
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.choices && data.choices[0]) {
+        resultSpan.textContent = `✅ 连通成功: ${data.choices[0].message.content.trim()}`;
+        resultSpan.className = 'text-[11px] text-emerald-400 font-semibold';
+      } else {
+        resultSpan.textContent = `❌ 失败: ${data.error?.message || res.statusText}`;
+        resultSpan.className = 'text-[11px] text-red-400';
+      }
     }
   } catch(e) {
-    resultSpan.textContent = `❌ 网络异常: ${e.message}`;
-    resultSpan.className = 'text-[11px] text-red-400';
+    if (resultSpan) {
+      resultSpan.textContent = `❌ 网络异常: ${e.message}`;
+      resultSpan.className = 'text-[11px] text-red-400';
+    }
   } finally {
-    btn.disabled = false;
+    if (btn) btn.disabled = false;
   }
+}
+
+function openVectorApiInSettings() {
+  closeModal('modal-memory');
+  openModal('modal-api');
+  switchApiTab('embedding');
 }
 
 
@@ -3039,11 +3590,12 @@ function renderLorebookList() {
 
   container.innerHTML = filtered.map(k => `
     <div class="p-3 bg-[#11131a] border border-[#2d251e] rounded-lg hover:border-amber-400/40 transition space-y-2">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2 truncate">
-          <input type="checkbox" ${k.enabled ? 'checked' : ''} onchange="toggleLoreItem('${k.id}')" class="w-4 h-4 accent-amber-500 cursor-pointer">
-          <span class="font-bold text-xs ${k.enabled ? 'text-amber-200' : 'text-stone-500 line-through'} truncate">${k.name}</span>
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+          <input type="checkbox" ${k.enabled ? 'checked' : ''} onchange="toggleLoreItem('${k.id}')" class="w-4 h-4 accent-amber-500 cursor-pointer flex-shrink-0">
+          <span class="font-bold text-xs ${k.enabled ? 'text-amber-200' : 'text-stone-500 line-through'} truncate">${escapeHtml(k.name)}</span>
           ${getLoreTypeBadge(k)}
+          ${getLorePositionBadge(k)}
           ${k.forceTrigger ? '<span class="text-[10px] px-1 bg-red-950 text-red-300 border border-red-800 rounded">强制激活</span>' : ''}
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
@@ -3069,6 +3621,20 @@ function renderLorebookList() {
       </div>
     </div>
   `).join('');
+}
+
+function getLorePositionBadge(k) {
+  const pos = k.position || 'after_world';
+  if (pos === 'in_chat') {
+    const d = Math.max(0, Math.min(8, Number.isFinite(Number(k.depth)) ? Number(k.depth) : 4));
+    return `<span class="text-[10px] px-1.5 py-0.2 rounded border border-emerald-800/70 bg-emerald-950/50 text-emerald-300">💬 对话深度 D${d}</span>`;
+  }
+  const map = {
+    system_top: '系统顶部',
+    after_world: '世界书区',
+    system_bottom: '系统底部'
+  };
+  return `<span class="text-[10px] px-1.5 py-0.2 rounded border border-stone-700/70 bg-stone-900/60 text-stone-400">${map[pos] || '世界书区'}</span>`;
 }
 
 function getLoreTypeBadge(k) {
@@ -3108,6 +3674,9 @@ function openLoreEditor(id) {
   const nameInput = document.getElementById('edit-lore-name');
   const typeInput = document.getElementById('edit-lore-type');
   const forceInput = document.getElementById('edit-lore-force');
+  const posInput = document.getElementById('edit-lore-position');
+  const depthInput = document.getElementById('edit-lore-depth');
+  const depthVal = document.getElementById('val-lore-depth');
   const keysInput = document.getElementById('edit-lore-keys');
   const dateInput = document.getElementById('edit-lore-date');
   const finishInput = document.getElementById('edit-lore-finish');
@@ -3121,6 +3690,11 @@ function openLoreEditor(id) {
     nameInput.value = k.name;
     typeInput.value = k.type || 'dynamic';
     forceInput.value = k.forceTrigger ? 'true' : 'false';
+    const pos = k.position || 'after_world';
+    const depth = Math.max(0, Math.min(8, Number.isFinite(Number(k.depth)) ? Number(k.depth) : 4));
+    if (posInput) posInput.value = ['system_top', 'after_world', 'system_bottom', 'in_chat'].includes(pos) ? pos : 'after_world';
+    if (depthInput) depthInput.value = depth;
+    if (depthVal) depthVal.textContent = 'D' + depth;
     keysInput.value = (k.keys || []).join(', ');
     dateInput.value = k.date || '';
     finishInput.value = k.finishRule || '';
@@ -3131,6 +3705,9 @@ function openLoreEditor(id) {
     nameInput.value = '';
     typeInput.value = currentLoreTab !== 'all' ? currentLoreTab : 'dynamic';
     forceInput.value = 'false';
+    if (posInput) posInput.value = 'after_world';
+    if (depthInput) depthInput.value = 4;
+    if (depthVal) depthVal.textContent = 'D4';
     keysInput.value = '';
     dateInput.value = '';
     finishInput.value = '';
@@ -3138,7 +3715,16 @@ function openLoreEditor(id) {
   }
 
   handleLoreTypeChange();
+  handleLorePositionChange();
   modal.classList.remove('hidden');
+}
+
+function handleLorePositionChange() {
+  const pos = document.getElementById('edit-lore-position')?.value || 'after_world';
+  const boxDepth = document.getElementById('box-lore-depth');
+  if (!boxDepth) return;
+  if (pos === 'in_chat') boxDepth.classList.remove('hidden');
+  else boxDepth.classList.add('hidden');
 }
 
 function handleLoreTypeChange() {
@@ -3167,6 +3753,8 @@ function saveLoreEditor() {
   const name = document.getElementById('edit-lore-name').value.trim();
   const type = document.getElementById('edit-lore-type').value;
   const forceTrigger = document.getElementById('edit-lore-force').value === 'true';
+  const position = document.getElementById('edit-lore-position')?.value || 'after_world';
+  const depth = Math.max(0, Math.min(8, parseInt(document.getElementById('edit-lore-depth')?.value ?? '4', 10) || 0));
   const keysStr = document.getElementById('edit-lore-keys').value.trim();
   const date = document.getElementById('edit-lore-date').value.trim();
   const finishRule = document.getElementById('edit-lore-finish').value.trim();
@@ -3185,6 +3773,8 @@ function saveLoreEditor() {
       k.name = name;
       k.type = type;
       k.forceTrigger = forceTrigger;
+      k.position = position;
+      k.depth = depth;
       k.keys = keys;
       k.date = date;
       k.finishRule = finishRule;
@@ -3196,12 +3786,13 @@ function saveLoreEditor() {
       name,
       type,
       forceTrigger,
+      position,
+      depth,
       keys,
       date,
       finishRule,
       content,
-      enabled: true,
-      position: 'system_bottom'
+      enabled: true
     });
   }
 
@@ -3250,38 +3841,1085 @@ function retrieveActiveLore(userQuery, recentHistoryText) {
 }
 
 
-// ==================== 4. 剧情引导 (Guidance) ====================
+// ==================== 高级多维记忆中心与向量检索引擎 (Memory & Vector RAG) ====================
+
+let currentMemoryTab = 'overview';
+
+function ensureMemoryStructure() {
+  if (!gameState.memory || typeof gameState.memory !== 'object') {
+    gameState.memory = {};
+  }
+  const m = gameState.memory;
+  if (typeof m.imperialInfo !== 'string') m.imperialInfo = '';
+  if (typeof m.summary !== 'string') m.summary = '';
+  if (typeof m.plotSummary !== 'string') m.plotSummary = m.summary || '';
+  if (!m.summary && m.plotSummary) m.summary = m.plotSummary;
+  if (typeof m.shortTerm !== 'string') m.shortTerm = '';
+  if (typeof m.longTerm !== 'string') m.longTerm = '';
+  if (!Array.isArray(m.relations)) m.relations = [];
+  if (!Array.isArray(m.notes)) m.notes = [];
+  if (!Number.isFinite(Number(m.autoSummaryThreshold))) m.autoSummaryThreshold = 6;
+  if (typeof m.autoExtractEnabled !== 'boolean') m.autoExtractEnabled = true;
+
+  if (!m.autoConfig || typeof m.autoConfig !== 'object') {
+    m.autoConfig = {
+      enabled: m.autoExtractEnabled,
+      everyTurns: Math.max(2, Number(m.autoSummaryThreshold) || 6),
+      modules: { shortTerm: true, plotSummary: true, longTerm: true, relations: true, notes: true },
+      autoVectorize: true,
+      silentToast: true
+    };
+  }
+  const ac = m.autoConfig;
+  if (typeof ac.enabled !== 'boolean') ac.enabled = m.autoExtractEnabled;
+  if (!Number.isFinite(Number(ac.everyTurns))) ac.everyTurns = Math.max(2, Number(m.autoSummaryThreshold) || 6);
+  if (!ac.modules || typeof ac.modules !== 'object') {
+    ac.modules = { shortTerm: true, plotSummary: true, longTerm: true, relations: true, notes: true };
+  }
+  ['shortTerm', 'plotSummary', 'longTerm', 'relations', 'notes'].forEach(k => {
+    if (typeof ac.modules[k] !== 'boolean') ac.modules[k] = true;
+  });
+  if (typeof ac.autoVectorize !== 'boolean') ac.autoVectorize = true;
+  if (typeof ac.silentToast !== 'boolean') ac.silentToast = true;
+
+  if (!m.vector || typeof m.vector !== 'object') {
+    m.vector = {};
+  }
+  const v = m.vector;
+  if (typeof v.enabled !== 'boolean') v.enabled = true;
+  if (!v.mode) v.mode = 'local';
+  if (typeof v.baseUrl !== 'string') v.baseUrl = '';
+  if (typeof v.apiKey !== 'string') v.apiKey = '';
+  if (!v.model) v.model = 'BAAI/bge-m3';
+  if (!Number.isFinite(Number(v.topK))) v.topK = 4;
+  if (!Number.isFinite(Number(v.minScore))) v.minScore = 0.12;
+  if (typeof v.includeHistory !== 'boolean') v.includeHistory = true;
+}
+
+function getEffectiveEmbeddingConfig() {
+  const emb = (gameState.api && gameState.api.embedding) || {};
+  const v = (gameState.memory && gameState.memory.vector) || {};
+  const baseUrl = (emb.baseUrl || v.baseUrl || gameState.api.baseUrl || '').trim().replace(/\/+$/, '');
+  const apiKey = (emb.apiKey || v.apiKey || gameState.api.apiKey || '').trim();
+  const model = (emb.model || v.model || 'BAAI/bge-m3').trim();
+  return { baseUrl, apiKey, model, isInheritedUrl: !(emb.baseUrl || v.baseUrl) };
+}
+
+function updateVectorApiStatusBadge() {
+  const el = document.getElementById('vec-api-summary-status');
+  if (!el) return;
+  const cfg = getEffectiveEmbeddingConfig();
+  if (cfg.baseUrl && cfg.apiKey) {
+    el.innerHTML = `当前模型：<span class="text-emerald-300 font-semibold">${escapeHtml(cfg.model)}</span> · 地址：${escapeHtml(cfg.baseUrl)}${cfg.isInheritedUrl ? '（沿用主 API）' : ''}`;
+  } else {
+    el.innerHTML = `<span class="text-amber-400">尚未配置远程向量 API Key，启用 API 模式时将自动回退本地向量引擎。</span>`;
+  }
+}
+
+// ---------- 标签页切换 ----------
+function switchMemoryTab(tab) {
+  currentMemoryTab = tab;
+  document.querySelectorAll('#memory-module-tabs .tab-btn').forEach(btn => {
+    if (btn.dataset.mtab === tab) btn.classList.add('active');
+    else btn.classList.remove('active');
+  });
+  ['overview', 'relations', 'tiers', 'notes', 'vector'].forEach(id => {
+    const panel = document.getElementById('mem-panel-' + id);
+    if (panel) {
+      if (id === tab) panel.classList.remove('hidden');
+      else panel.classList.add('hidden');
+    }
+  });
+  if (tab === 'relations') renderRelationsList();
+  if (tab === 'notes') renderNotesList();
+  if (tab === 'vector') toggleVectorApiFields();
+}
+
+function syncMemoryFormsFromState() {
+  ensureMemoryStructure();
+  const m = gameState.memory;
+  const ac = m.autoConfig;
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+  const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+
+  setVal('memory-imperial-info', m.imperialInfo || '');
+  setVal('memory-summary', m.plotSummary || m.summary || '');
+  setVal('memory-short-term', m.shortTerm || '');
+  setVal('memory-long-term', m.longTerm || '');
+  setVal('auto-summary-threshold', ac.everyTurns || m.autoSummaryThreshold || 6);
+  setChk('memory-auto-extract', ac.enabled);
+  setChk('auto-mem-vectorize', ac.autoVectorize);
+  setChk('auto-mem-toast', ac.silentToast);
+  setChk('auto-mod-shortTerm', ac.modules.shortTerm);
+  setChk('auto-mod-plotSummary', ac.modules.plotSummary);
+  setChk('auto-mod-longTerm', ac.modules.longTerm);
+  setChk('auto-mod-relations', ac.modules.relations);
+  setChk('auto-mod-notes', ac.modules.notes);
+
+  const v = m.vector;
+  setChk('vec-enabled', v.enabled);
+  setVal('vec-mode', v.mode || 'local');
+  setVal('vec-topk', v.topK ?? 4);
+  setVal('vec-min-score', v.minScore ?? 0.12);
+  setChk('vec-include-history', v.includeHistory);
+
+  toggleVectorApiFields();
+  updateVectorApiStatusBadge();
+  renderRelationsList();
+  renderNotesList();
+}
+
+function toggleVectorApiFields() {
+  const mode = document.getElementById('vec-mode')?.value || 'local';
+  const box = document.getElementById('vec-api-fields');
+  if (!box) return;
+  if (mode === 'api') {
+    box.classList.remove('hidden');
+    updateVectorApiStatusBadge();
+  } else {
+    box.classList.add('hidden');
+  }
+}
+
+// ---------- 人物关系 CRUD ----------
+function renderRelationsList() {
+  ensureMemoryStructure();
+  const list = gameState.memory.relations;
+  const countEl = document.getElementById('mem-count-relations');
+  if (countEl) countEl.textContent = list.length;
+
+  const container = document.getElementById('memory-relations-list');
+  if (!container) return;
+
+  if (list.length === 0) {
+    container.innerHTML = `<div class="sm:col-span-2 text-center py-8 text-stone-500 text-xs">暂无人物档案。可点击右上角新增，或在游玩几轮后点击「✨ 史官全维提炼」自动建档。</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(r => `
+    <div class="p-3 bg-[#11131a] border border-[#2d251e] rounded-lg space-y-1.5 hover:border-amber-500/40 transition">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+          <span class="font-bold text-amber-200 text-xs">${escapeHtml(r.name)}</span>
+          ${r.role ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/50 border border-amber-800/50 text-amber-300">${escapeHtml(r.role)}</span>` : ''}
+          ${r.faction ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-800 text-stone-300">${escapeHtml(r.faction)}</span>` : ''}
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button onclick="openRelationEditor('${r.id}')" class="text-[11px] text-stone-400 hover:text-amber-300">编辑</button>
+          <button onclick="deleteRelationItem('${r.id}')" class="text-[11px] text-stone-500 hover:text-red-400">删除</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 text-[11px] text-stone-300 flex-wrap">
+        ${r.affection ? `<span>❤️ 态度/好感：<b class="text-rose-300">${escapeHtml(r.affection)}</b></span>` : ''}
+        ${r.status ? `<span>📍 近况：<b class="text-emerald-300">${escapeHtml(r.status)}</b></span>` : ''}
+      </div>
+      ${r.notes ? `<div class="text-[11px] text-stone-400 bg-[#0a0c10] p-2 rounded leading-relaxed">${escapeHtml(r.notes)}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function openRelationEditor(id) {
+  ensureMemoryStructure();
+  const box = document.getElementById('relation-editor-box');
+  if (!box) return;
+  const r = id ? gameState.memory.relations.find(x => x.id === id) : null;
+  document.getElementById('rel-editor-title').textContent = r ? '编辑人物关系' : '新增人物关系';
+  document.getElementById('rel-edit-id').value = r ? r.id : '';
+  document.getElementById('rel-edit-name').value = r ? (r.name || '') : '';
+  document.getElementById('rel-edit-role').value = r ? (r.role || '') : '';
+  document.getElementById('rel-edit-faction').value = r ? (r.faction || '') : '';
+  document.getElementById('rel-edit-affection').value = r ? (r.affection || '') : '';
+  document.getElementById('rel-edit-status').value = r ? (r.status || '') : '';
+  document.getElementById('rel-edit-notes').value = r ? (r.notes || '') : '';
+  box.classList.remove('hidden');
+}
+
+function closeRelationEditor() {
+  const box = document.getElementById('relation-editor-box');
+  if (box) box.classList.add('hidden');
+}
+
+function saveRelationItem() {
+  ensureMemoryStructure();
+  const id = document.getElementById('rel-edit-id').value;
+  const name = document.getElementById('rel-edit-name').value.trim();
+  if (!name) { alert('请填写人物姓名！'); return; }
+  const item = {
+    id: id || ('rel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+    name,
+    role: document.getElementById('rel-edit-role').value.trim(),
+    faction: document.getElementById('rel-edit-faction').value.trim(),
+    affection: document.getElementById('rel-edit-affection').value.trim(),
+    status: document.getElementById('rel-edit-status').value.trim(),
+    notes: document.getElementById('rel-edit-notes').value.trim()
+  };
+  if (id) {
+    const idx = gameState.memory.relations.findIndex(x => x.id === id);
+    if (idx >= 0) gameState.memory.relations[idx] = item;
+  } else {
+    gameState.memory.relations.unshift(item);
+  }
+  closeRelationEditor();
+  renderRelationsList();
+  saveToLocalStorage();
+  showToast('人物关系档案已保存');
+}
+
+function deleteRelationItem(id) {
+  ensureMemoryStructure();
+  gameState.memory.relations = gameState.memory.relations.filter(x => x.id !== id);
+  renderRelationsList();
+  saveToLocalStorage();
+}
+
+// ---------- 小纸条 CRUD ----------
+function renderNotesList() {
+  ensureMemoryStructure();
+  const notes = gameState.memory.notes;
+  const countEl = document.getElementById('mem-count-notes');
+  if (countEl) countEl.textContent = notes.length;
+
+  const container = document.getElementById('memory-notes-list');
+  if (!container) return;
+
+  if (notes.length === 0) {
+    container.innerHTML = `<div class="text-center py-8 text-stone-500 text-xs">暂无小纸条。可随手记录密约、信物、癖好或暗线线索，向量引擎会在触发相关语境时精准唤起。</div>`;
+    return;
+  }
+
+  container.innerHTML = notes.map(n => `
+    <div class="p-3 bg-[#11131a] border ${n.pinned ? 'border-amber-600/60' : 'border-[#2d251e]'} rounded-lg space-y-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+          <button onclick="toggleNotePin('${n.id}')" title="切换常驻置顶" class="text-xs ${n.pinned ? 'text-amber-300' : 'text-stone-600 hover:text-stone-300'}">${n.pinned ? '📌' : '📍'}</button>
+          <span class="font-bold text-xs text-amber-200 truncate">${escapeHtml(n.title || '无题纸条')}</span>
+          ${n.pinned
+            ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-950/60 border border-amber-700/50 text-amber-300">常驻</span>'
+            : '<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950/50 border border-emerald-800/50 text-emerald-300">🧬 向量召回</span>'}
+          ${Array.isArray(n.embedding) && n.embedding.length > 0
+            ? '<span class="text-[10px] px-1 rounded bg-purple-950/50 text-purple-300 border border-purple-800/50">API向量</span>'
+            : ''}
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button onclick="openNoteEditor('${n.id}')" class="text-[11px] text-stone-400 hover:text-amber-300">编辑</button>
+          <button onclick="deleteNoteItem('${n.id}')" class="text-[11px] text-stone-500 hover:text-red-400">删除</button>
+        </div>
+      </div>
+      ${(n.tags && n.tags.length > 0) ? `
+        <div class="flex flex-wrap gap-1">
+          ${n.tags.map(t => `<span class="text-[10px] px-1.5 py-0.2 rounded bg-[#1a1c24] border border-stone-800 text-stone-400">#${escapeHtml(t)}</span>`).join('')}
+        </div>
+      ` : ''}
+      <div class="text-[11px] text-stone-300 bg-[#0a0c10] p-2 rounded leading-relaxed whitespace-pre-wrap">${escapeHtml(n.content)}</div>
+    </div>
+  `).join('');
+}
+
+function openNoteEditor(id) {
+  ensureMemoryStructure();
+  const box = document.getElementById('note-editor-box');
+  if (!box) return;
+  const n = id ? gameState.memory.notes.find(x => x.id === id) : null;
+  document.getElementById('note-editor-title').textContent = n ? '编辑小纸条' : '写一张新小纸条';
+  document.getElementById('note-edit-id').value = n ? n.id : '';
+  document.getElementById('note-edit-title').value = n ? (n.title || '') : '';
+  document.getElementById('note-edit-tags').value = n ? (n.tags || []).join(', ') : '';
+  document.getElementById('note-edit-content').value = n ? (n.content || '') : '';
+  document.getElementById('note-edit-pinned').checked = n ? !!n.pinned : false;
+  box.classList.remove('hidden');
+}
+
+function closeNoteEditor() {
+  const box = document.getElementById('note-editor-box');
+  if (box) box.classList.add('hidden');
+}
+
+async function saveNoteItem() {
+  ensureMemoryStructure();
+  const id = document.getElementById('note-edit-id').value;
+  const title = document.getElementById('note-edit-title').value.trim();
+  const content = document.getElementById('note-edit-content').value.trim();
+  const tagsRaw = document.getElementById('note-edit-tags').value.trim();
+  const pinned = document.getElementById('note-edit-pinned').checked;
+  if (!content) { alert('请填写小纸条内容！'); return; }
+  const tags = tagsRaw ? tagsRaw.split(/[,，\s]+/).map(x => x.trim()).filter(Boolean) : [];
+
+  let targetNote = null;
+  if (id) {
+    targetNote = gameState.memory.notes.find(x => x.id === id);
+    if (targetNote) {
+      targetNote.title = title || content.slice(0, 14);
+      targetNote.content = content;
+      targetNote.tags = tags;
+      targetNote.pinned = pinned;
+      targetNote.embedding = null; // 内容更新后重置旧向量
+    }
+  } else {
+    targetNote = {
+      id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      title: title || content.slice(0, 14),
+      content,
+      tags,
+      pinned,
+      createdAt: Date.now(),
+      embedding: null
+    };
+    gameState.memory.notes.unshift(targetNote);
+  }
+
+  closeNoteEditor();
+  renderNotesList();
+  saveToLocalStorage();
+  showToast('小纸条已收录！');
+
+  // 若启用了远程 Embedding API 且开启自动向量化，后台静默生成向量
+  const autoVec = gameState.memory.autoConfig?.autoVectorize !== false;
+  if (autoVec && gameState.memory.vector.enabled && gameState.memory.vector.mode === 'api' && targetNote) {
+    const emb = await fetchRemoteEmbedding(`${targetNote.title} ${(targetNote.tags || []).join(' ')} ${targetNote.content}`);
+    if (emb) {
+      targetNote.embedding = emb;
+      renderNotesList();
+      saveToLocalStorageAsync();
+    }
+  }
+}
+
+function toggleNotePin(id) {
+  ensureMemoryStructure();
+  const n = gameState.memory.notes.find(x => x.id === id);
+  if (n) {
+    n.pinned = !n.pinned;
+    renderNotesList();
+    saveToLocalStorage();
+  }
+}
+
+function deleteNoteItem(id) {
+  ensureMemoryStructure();
+  gameState.memory.notes = gameState.memory.notes.filter(x => x.id !== id);
+  renderNotesList();
+  saveToLocalStorage();
+}
+
+// ==================== 向量记忆核心算法 (本地中文语义N-gram TF-IDF + 远程 OpenAI Embedding 双模) ====================
+
+// 中文字符 1-gram / 2-gram / 3-gram 与英文词混合切分
+function tokenizeForVector(text) {
+  if (!text) return [];
+  const cleaned = String(text)
+    .toLowerCase()
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/[，。！？、；：“”‘’（）()【】\[\]《》<>—…·,.;:!?'"\/\\\-_*#`~]+/g, ' ');
+  const tokens = [];
+  const segments = cleaned.split(/\s+/).filter(Boolean);
+  for (const seg of segments) {
+    if (/^[a-z0-9]+$/.test(seg)) {
+      if (seg.length >= 2) tokens.push(seg);
+    } else {
+      const chars = Array.from(seg);
+      for (let i = 0; i < chars.length; i++) {
+        if (i + 1 < chars.length) tokens.push(chars[i] + chars[i + 1]);       // bigram (高权重语义核)
+        if (i + 2 < chars.length) tokens.push(chars[i] + chars[i + 1] + chars[i + 2]); // trigram (人名/专有名词)
+      }
+      if (chars.length === 1) tokens.push(chars[0]);
+    }
+  }
+  return tokens;
+}
+
+function buildTfMap(tokens) {
+  const tf = new Map();
+  for (const t of tokens) {
+    const weight = t.length >= 3 ? 1.45 : (t.length === 2 ? 1.15 : 0.6);
+    tf.set(t, (tf.get(t) || 0) + weight);
+  }
+  return tf;
+}
+
+function cosineDense(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length === 0 || a.length !== b.length) return 0;
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  if (na === 0 || nb === 0) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+function cosineSparse(mapA, mapB, idfMap) {
+  if (!mapA || !mapB || mapA.size === 0 || mapB.size === 0) return 0;
+  let dot = 0, na = 0, nb = 0;
+  for (const [k, va] of mapA.entries()) {
+    const w = idfMap.get(k) || 1;
+    const wa = va * w;
+    na += wa * wa;
+    if (mapB.has(k)) {
+      const wb = mapB.get(k) * w;
+      dot += wa * wb;
+    }
+  }
+  for (const [k, vb] of mapB.entries()) {
+    const w = idfMap.get(k) || 1;
+    const wb = vb * w;
+    nb += wb * wb;
+  }
+  if (na === 0 || nb === 0) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+async function fetchRemoteEmbedding(text) {
+  ensureMemoryStructure();
+  const cfg = getEffectiveEmbeddingConfig();
+  if (!cfg.baseUrl || !cfg.apiKey || !text) return null;
+
+  try {
+    const res = await fetch(`${cfg.baseUrl}/embeddings`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${cfg.apiKey}`
+      },
+      body: JSON.stringify({ model: cfg.model, input: text.slice(0, 2000) })
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const emb = data?.data?.[0]?.embedding;
+    return Array.isArray(emb) ? emb : null;
+  } catch (e) {
+    console.warn('Embedding API 调用失败，自动回退本地向量引擎:', e);
+    return null;
+  }
+}
+
+async function rebuildAllNoteEmbeddings() {
+  ensureMemoryStructure();
+  const v = gameState.memory.vector;
+  if (v.mode !== 'api') {
+    showToast('当前为本地免 API 引擎，实时即时索引无需手动重建！');
+    return;
+  }
+  const notes = gameState.memory.notes;
+  if (notes.length === 0) {
+    showToast('当前暂无小纸条需要索引');
+    return;
+  }
+  const btn = document.getElementById('btn-rebuild-vec');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在构建向量...'; }
+  let ok = 0;
+  try {
+    for (const n of notes) {
+      const emb = await fetchRemoteEmbedding(`${n.title} ${(n.tags || []).join(' ')} ${n.content}`);
+      if (emb) {
+        n.embedding = emb;
+        ok++;
+      }
+    }
+    saveToLocalStorage();
+    renderNotesList();
+    showToast(`向量索引完成：成功 ${ok} / ${notes.length} 条`);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 重建小纸条向量索引'; }
+  }
+}
+
+// 统一语义召回入口：返回 { notes: [{item, score}], historyChunks: [{turn, role, excerpt, score}] }
+async function retrieveVectorMemories(queryText) {
+  ensureMemoryStructure();
+  const v = gameState.memory.vector;
+  if (!v.enabled || !queryText || !queryText.trim()) {
+    return { notes: [], historyChunks: [] };
+  }
+
+  const topK = Math.max(1, Math.min(12, parseInt(v.topK, 10) || 4));
+  const minScore = Number.isFinite(Number(v.minScore)) ? Number(v.minScore) : 0.12;
+
+  // 收集候选集：非置顶小纸条 + 超出近期窗口的早期历史消息
+  const unpinnedNotes = gameState.memory.notes.filter(n => !n.pinned);
+  const candidates = unpinnedNotes.map(n => ({
+    kind: 'note',
+    item: n,
+    text: `${n.title || ''} ${(n.tags || []).join(' ')} ${n.content || ''}`
+  }));
+
+  if (v.includeHistory) {
+    const windowTurns = gameState.api.historyTurns || 12;
+    const historyPoolEnd = Math.max(0, gameState.messages.length - 1 - windowTurns);
+    // 对滑出窗口的旧消息按每条建立召回候选（最多扫最近 120 条旧消息避免性能开销）
+    const startIdx = Math.max(0, historyPoolEnd - 120);
+    for (let i = startIdx; i < historyPoolEnd; i++) {
+      const msg = gameState.messages[i];
+      if (!msg || !msg.content || msg.content.length < 18) continue;
+      candidates.push({
+        kind: 'history',
+        turn: i + 1,
+        role: msg.role,
+        text: msg.content.slice(0, 800),
+        excerpt: msg.content.slice(0, 260)
+      });
+    }
+  }
+
+  if (candidates.length === 0) return { notes: [], historyChunks: [] };
+
+  // 本地 TF-IDF 稀疏向量准备（同时作为远程 API 降级与混合加权）
+  const qTf = buildTfMap(tokenizeForVector(queryText));
+  const docTfs = candidates.map(c => buildTfMap(tokenizeForVector(c.text)));
+  const df = new Map();
+  for (const tf of docTfs) {
+    for (const k of tf.keys()) df.set(k, (df.get(k) || 0) + 1);
+  }
+  const N = candidates.length + 1;
+  const idf = new Map();
+  for (const [k, c] of df.entries()) {
+    idf.set(k, Math.log((N + 1) / (c + 1)) + 1);
+  }
+
+  // 如果处于 API 模式，请求 query embedding 并与已缓存的 note.embedding 计算余弦
+  let queryEmb = null;
+  if (v.mode === 'api') {
+    queryEmb = await fetchRemoteEmbedding(queryText);
+  }
+
+  const scored = [];
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    const localScore = cosineSparse(qTf, docTfs[i], idf);
+    let finalScore = localScore;
+
+    if (queryEmb && c.kind === 'note' && Array.isArray(c.item.embedding) && c.item.embedding.length === queryEmb.length) {
+      const apiScore = cosineDense(queryEmb, c.item.embedding);
+      // 混合打分：远程语义向量 0.75 + 本地精确词面 0.25
+      finalScore = apiScore * 0.75 + localScore * 0.25;
+    }
+
+    // 标签精确命中加权
+    if (c.kind === 'note' && Array.isArray(c.item.tags)) {
+      const qLower = queryText.toLowerCase();
+      if (c.item.tags.some(t => t && qLower.includes(t.toLowerCase()))) {
+        finalScore = Math.min(1, finalScore + 0.25);
+      }
+    }
+
+    if (finalScore >= minScore) {
+      scored.push({ candidate: c, score: finalScore });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  const picked = scored.slice(0, topK);
+
+  const notes = [];
+  const historyChunks = [];
+  for (const p of picked) {
+    if (p.candidate.kind === 'note') {
+      notes.push({ item: p.candidate.item, score: p.score });
+    } else {
+      historyChunks.push({
+        turn: p.candidate.turn,
+        role: p.candidate.role,
+        excerpt: p.candidate.excerpt,
+        score: p.score
+      });
+    }
+  }
+  return { notes, historyChunks };
+}
+
+async function runVectorTestPreview() {
+  const q = document.getElementById('vec-test-query')?.value.trim();
+  const out = document.getElementById('vec-test-results');
+  if (!out) return;
+  if (!q) {
+    out.innerHTML = `<div class="text-amber-400">请先输入测试语句。</div>`;
+    return;
+  }
+  out.innerHTML = `<div class="text-stone-400">⏳ 正在检索...</div>`;
+  const res = await retrieveVectorMemories(q);
+  const total = res.notes.length + res.historyChunks.length;
+  if (total === 0) {
+    out.innerHTML = `<div class="text-stone-500">未命中高于阈值的小纸条或早期历史片段（可尝试调低阈值或添加更多小纸条）。</div>`;
+    return;
+  }
+  let html = '';
+  res.notes.forEach(x => {
+    html += `<div class="p-2 rounded bg-[#0a0c10] border border-emerald-900/60">
+      <div class="flex justify-between text-emerald-300 font-semibold"><span>🗒️ 小纸条 · ${escapeHtml(x.item.title)}</span><span>相似度 ${(x.score * 100).toFixed(1)}%</span></div>
+      <div class="text-stone-400 mt-0.5">${escapeHtml(x.item.content.slice(0, 120))}</div>
+    </div>`;
+  });
+  res.historyChunks.forEach(x => {
+    html += `<div class="p-2 rounded bg-[#0a0c10] border border-purple-900/60">
+      <div class="flex justify-between text-purple-300 font-semibold"><span>🕰️ 第 ${x.turn} 轮历史记忆</span><span>相似度 ${(x.score * 100).toFixed(1)}%</span></div>
+      <div class="text-stone-400 mt-0.5">${escapeHtml(x.excerpt)}...</div>
+    </div>`;
+  });
+  out.innerHTML = html;
+}
+
+// ==================== 史官全维结构化提炼 (一次性更新：人物关系 + 剧情摘要 + 短期/长期记忆 + 自动小纸条) ====================
+async function triggerFullMemoryDistill(silent = false) {
+  ensureMemoryStructure();
+  const useCustom = gameState.api.summary && gameState.api.summary.useCustom;
+  const baseUrl = (useCustom && gameState.api.summary.baseUrl) ? gameState.api.summary.baseUrl : gameState.api.baseUrl;
+  const apiKey = (useCustom && gameState.api.summary.apiKey) ? gameState.api.summary.apiKey : gameState.api.apiKey;
+  const model = (useCustom && gameState.api.summary.model) ? gameState.api.summary.model : gameState.api.model;
+  const temp = (useCustom && gameState.api.summary.temperature !== undefined) ? gameState.api.summary.temperature : 0.25;
+
+  if (!apiKey || !baseUrl) {
+    if (!silent) {
+      alert('请先配置大模型 API Key！');
+      openModal('modal-api');
+    }
+    return;
+  }
+  if (gameState.messages.length < 2) {
+    if (!silent) showToast('对话轮次尚少，暂无足够内容可供提炼。');
+    return;
+  }
+
+  const m = gameState.memory;
+  const mods = m.autoConfig?.modules || { shortTerm: true, plotSummary: true, longTerm: true, relations: true, notes: true };
+  if (!mods.shortTerm && !mods.plotSummary && !mods.longTerm && !mods.relations && !mods.notes) {
+    if (!silent) showToast('请在【自动记忆设置】中至少勾选一个要更新的记忆模块！');
+    return;
+  }
+
+  const btn = document.getElementById('btn-trigger-summary');
+  const statusHint = document.getElementById('memory-status-hint');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span>⏳ 史官正在全维提炼...</span>'; }
+  if (statusHint) statusHint.textContent = '正在按勾选模块调用记忆模型提取更新...';
+
+  const recentMsgs = gameState.messages.slice(-16).map((msg) =>
+    `[${msg.role === 'user' ? '陛下' : '朝局'}]: ${msg.content.slice(0, 900)}`
+  ).join('\n\n');
+
+  const existingRelationsText = m.relations.map(r => `${r.name}(${r.role}|${r.faction}|好感:${r.affection}|近况:${r.status}): ${r.notes}`).join('\n');
+
+  const schemaFields = [];
+  if (mods.shortTerm) schemaFields.push(`  "shortTerm": "近3~5轮的当下时间地点、正在进行的事件、人物即时情绪与未收尾细节（150~300字）"`);
+  if (mods.plotSummary) schemaFields.push(`  "plotSummary": "融合旧总结与新剧情后的编年体大事记总纲（300~600字）"`);
+  if (mods.longTerm) schemaFields.push(`  "longTerm": "跨回合持久生效的主线暗线、未解伏笔、秘密把柄、誓言约定（150~350字）"`);
+  if (mods.relations) schemaFields.push(`  "relations": [\n    {"name": "人物姓名", "role": "官职/封号", "faction": "阵营/派系", "affection": "态度与数值", "status": "当前状态", "notes": "关键牵绊与近期互动"}\n  ]`);
+  if (mods.notes) schemaFields.push(`  "newNotes": [\n    {"title": "高价值零碎线索标题", "tags": ["人物或地点标签"], "content": "值得长期检索回忆的具体细节/信物/密约（仅提取真正有价值的1~3条，无则空数组）"}\n  ]`);
+
+  const prompt = `你是严谨的宫廷起居注史官。请结合【现有档案】与【近期对话】，输出一个严格的 JSON 对象（不要包含 Markdown 代码块之外的多余解释），仅更新下方 JSON 模板要求的记忆模块：
+
+【现有剧情简要总结】
+${m.plotSummary || m.summary || '（无）'}
+
+【现有长期记忆】
+${m.longTerm || '（无）'}
+
+【现有人物关系】
+${existingRelationsText || '（无）'}
+
+【近期对话记录】
+${recentMsgs}
+
+请严格按以下 JSON 格式返回（全部使用简体中文，凝练准确，严禁编造未发生的剧情）：
+{
+${schemaFields.join(',\n')}
+}`;
+
+  try {
+    const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: '你是一名严格输出合法 JSON 的古风宫廷起居注史官。' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: temp
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.choices?.[0]) {
+      throw new Error(data.error?.message || res.statusText);
+    }
+    let rawText = data.choices[0].message.content.trim();
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('模型未返回有效 JSON 结构');
+    const parsed = JSON.parse(jsonMatch[0]);
+
+    if (mods.shortTerm && typeof parsed.shortTerm === 'string' && parsed.shortTerm.trim()) {
+      m.shortTerm = parsed.shortTerm.trim();
+    }
+    if (mods.plotSummary && typeof parsed.plotSummary === 'string' && parsed.plotSummary.trim()) {
+      m.plotSummary = parsed.plotSummary.trim();
+      m.summary = m.plotSummary;
+    }
+    if (mods.longTerm && typeof parsed.longTerm === 'string' && parsed.longTerm.trim()) {
+      m.longTerm = parsed.longTerm.trim();
+    }
+
+    // 增量合并人物关系（按姓名去重覆盖）
+    if (mods.relations && Array.isArray(parsed.relations)) {
+      for (const nr of parsed.relations) {
+        if (!nr || !nr.name) continue;
+        const exist = m.relations.find(x => x.name === nr.name.trim());
+        if (exist) {
+          if (nr.role) exist.role = nr.role;
+          if (nr.faction) exist.faction = nr.faction;
+          if (nr.affection) exist.affection = nr.affection;
+          if (nr.status) exist.status = nr.status;
+          if (nr.notes) exist.notes = nr.notes;
+        } else {
+          m.relations.unshift({
+            id: 'rel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: nr.name.trim(),
+            role: nr.role || '',
+            faction: nr.faction || '',
+            affection: nr.affection || '',
+            status: nr.status || '',
+            notes: nr.notes || ''
+          });
+        }
+      }
+    }
+
+    // 追加去重小纸条
+    let addedNotes = 0;
+    const autoVec = m.autoConfig?.autoVectorize !== false;
+    if (mods.notes && Array.isArray(parsed.newNotes)) {
+      for (const nn of parsed.newNotes) {
+        if (!nn || !nn.content) continue;
+        const dup = m.notes.some(x => x.title === nn.title || x.content === nn.content);
+        if (!dup) {
+          const noteObj = {
+            id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            title: (nn.title || nn.content.slice(0, 14)).trim(),
+            tags: Array.isArray(nn.tags) ? nn.tags.filter(Boolean) : [],
+            content: nn.content.trim(),
+            pinned: false,
+            createdAt: Date.now(),
+            embedding: null
+          };
+          if (autoVec && m.vector.enabled && m.vector.mode === 'api') {
+            noteObj.embedding = await fetchRemoteEmbedding(`${noteObj.title} ${noteObj.tags.join(' ')} ${noteObj.content}`);
+          }
+          m.notes.unshift(noteObj);
+          addedNotes++;
+        }
+      }
+    }
+
+    syncMemoryFormsFromState();
+    saveToLocalStorageAsync();
+    if (statusHint) statusHint.textContent = `✅ 自动/全维提炼完成（新增小纸条 ${addedNotes} 条）`;
+    if (!silent || m.autoConfig?.silentToast !== false) {
+      showToast(`记忆已更新！人物 ${m.relations.length} 位，小纸条 +${addedNotes}`);
+    }
+  } catch (e) {
+    console.error('史官全维提炼失败:', e);
+    if (statusHint) statusHint.textContent = '❌ 提炼失败：' + e.message;
+    if (!silent) alert('史官全维提炼失败: ' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<span>✨ 史官全维提炼</span>'; }
+  }
+}
+
+// 兼容旧函数名
+function triggerAiSummarize() {
+  return triggerFullMemoryDistill(false);
+}
+
+
+// ==================== 全局 User 玩家档案库 (大厅 & 文游内通用，支持一键载入) ====================
+
+function ensureUserProfilesState() {
+  if (!Array.isArray(gameState.userProfiles)) gameState.userProfiles = [];
+  if (typeof gameState.activeUserProfileId !== 'string') gameState.activeUserProfileId = '';
+}
+
+function getActiveUserProfile() {
+  ensureUserProfilesState();
+  if (!gameState.activeUserProfileId) return null;
+  return gameState.userProfiles.find(p => p.id === gameState.activeUserProfileId) || null;
+}
+
+function openUserProfilesModal() {
+  ensureUserProfilesState();
+  renderUserProfilesUI();
+  openModal('modal-user-profiles');
+}
+
+function renderUserProfilesUI() {
+  ensureUserProfilesState();
+  const active = getActiveUserProfile();
+
+  // 同步大厅、侧边栏与聊天底部的档案状态显示
+  const badgeText = active ? active.name : '未载入';
+  ['portal-profile-name', 'sidebar-profile-name', 'footer-profile-name'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = badgeText;
+  });
+
+  const activeBanner = document.getElementById('user-profile-active-banner');
+  if (activeBanner) {
+    if (active) {
+      activeBanner.innerHTML = `
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-700/60 text-emerald-300 text-[10px] font-bold">已载入当前文游</span>
+            <span class="font-bold text-amber-200 truncate">${escapeHtml(active.name)}</span>
+            ${active.identity ? `<span class="text-stone-400 text-[11px] truncate">· ${escapeHtml(active.identity)}</span>` : ''}
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <button onclick="syncActiveProfileToImperialInfo()" class="text-[11px] px-2 py-0.5 rounded bg-amber-950/60 hover:bg-amber-900/70 border border-amber-700/50 text-amber-200">📜 同步至国统基石</button>
+            <button onclick="unloadActiveUserProfile()" class="text-[11px] text-stone-400 hover:text-red-400">卸载档案</button>
+          </div>
+        </div>
+      `;
+      activeBanner.classList.remove('hidden');
+    } else {
+      activeBanner.classList.add('hidden');
+    }
+  }
+
+  const listEl = document.getElementById('user-profiles-list');
+  if (!listEl) return;
+
+  if (gameState.userProfiles.length === 0) {
+    listEl.innerHTML = `
+      <div class="sm:col-span-2 text-center py-8 px-4 bg-[#11131a] rounded-xl border border-dashed border-[#3a3026] space-y-2">
+        <div class="text-stone-300 font-bold text-xs">暂无全局 User 玩家档案</div>
+        <p class="text-[11px] text-stone-500">可在此预设你的主角人设（姓名/尊号、性别外貌、性格底色、出身背景、文风/雷区偏好），在任何文游中一键载入即可生效。</p>
+        <button onclick="openUserProfileEditor(null)" class="btn-primary px-4 py-1.5 rounded text-xs mt-1">＋ 创建我的第一份档案</button>
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = gameState.userProfiles.map(p => {
+    const isLoaded = p.id === gameState.activeUserProfileId;
+    return `
+      <div class="p-3.5 bg-[#11131a] border ${isLoaded ? 'border-emerald-500/70 shadow-md shadow-emerald-950/30' : 'border-[#2d251e]'} rounded-xl space-y-2 flex flex-col justify-between">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+              <span class="font-bold text-sm text-amber-200 truncate">${escapeHtml(p.name)}</span>
+              ${p.gender ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-stone-800 text-stone-300">${escapeHtml(p.gender)}</span>` : ''}
+              ${isLoaded ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950/70 border border-emerald-600/60 text-emerald-300 font-bold">✓ 已载入</span>' : ''}
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0 text-[11px]">
+              <button onclick="openUserProfileEditor('${p.id}')" class="text-stone-400 hover:text-amber-300">编辑</button>
+              <button onclick="duplicateUserProfile('${p.id}')" class="text-stone-400 hover:text-blue-300">复制</button>
+              <button onclick="deleteUserProfile('${p.id}')" class="text-stone-500 hover:text-red-400">删除</button>
+            </div>
+          </div>
+
+          ${p.identity ? `<div class="text-[11px] text-amber-300/90">👑 身份/称谓：${escapeHtml(p.identity)}</div>` : ''}
+          ${p.appearance ? `<div class="text-[11px] text-stone-400 line-clamp-2">✨ 外貌气质：${escapeHtml(p.appearance)}</div>` : ''}
+          ${p.personality ? `<div class="text-[11px] text-stone-400 line-clamp-2">🎭 性格特质：${escapeHtml(p.personality)}</div>` : ''}
+          ${p.background ? `<div class="text-[11px] text-stone-400 line-clamp-2">📖 身世背景：${escapeHtml(p.background)}</div>` : ''}
+          ${p.preferences ? `<div class="text-[10px] text-rose-300/85 bg-[#0a0c10] px-2 py-1 rounded border border-rose-950/60 line-clamp-2">🎯 交互偏好/雷区：${escapeHtml(p.preferences)}</div>` : ''}
+        </div>
+
+        <div class="pt-2 border-t border-[#221d18] flex items-center justify-between gap-2">
+          ${isLoaded
+            ? `<button onclick="unloadActiveUserProfile()" class="w-full py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs transition">取消载入</button>`
+            : `<button onclick="loadUserProfileIntoGame('${p.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-emerald-900/80 to-teal-900/80 hover:from-emerald-800 hover:to-teal-800 border border-emerald-600/50 text-emerald-100 font-semibold text-xs transition">📥 一键载入当前文游</button>`
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openUserProfileEditor(id) {
+  ensureUserProfilesState();
+  const box = document.getElementById('user-profile-editor-box');
+  if (!box) return;
+  const p = id ? gameState.userProfiles.find(x => x.id === id) : null;
+  document.getElementById('up-editor-title').textContent = p ? '编辑 User 档案' : '新建全局 User 档案';
+  document.getElementById('up-edit-id').value = p ? p.id : '';
+  document.getElementById('up-edit-name').value = p ? (p.name || '') : '';
+  document.getElementById('up-edit-gender').value = p ? (p.gender || '') : '';
+  document.getElementById('up-edit-identity').value = p ? (p.identity || '') : '';
+  document.getElementById('up-edit-appearance').value = p ? (p.appearance || '') : '';
+  document.getElementById('up-edit-personality').value = p ? (p.personality || '') : '';
+  document.getElementById('up-edit-background').value = p ? (p.background || '') : '';
+  document.getElementById('up-edit-preferences').value = p ? (p.preferences || '') : '';
+  document.getElementById('up-edit-extra').value = p ? (p.extra || '') : '';
+  box.classList.remove('hidden');
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeUserProfileEditor() {
+  const box = document.getElementById('user-profile-editor-box');
+  if (box) box.classList.add('hidden');
+}
+
+function saveUserProfileItem() {
+  ensureUserProfilesState();
+  const id = document.getElementById('up-edit-id').value;
+  const name = document.getElementById('up-edit-name').value.trim();
+  if (!name) {
+    alert('请填写档案名称 / 主角姓名！');
+    return;
+  }
+  const item = {
+    id: id || ('uprof_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+    name,
+    gender: document.getElementById('up-edit-gender').value.trim(),
+    identity: document.getElementById('up-edit-identity').value.trim(),
+    appearance: document.getElementById('up-edit-appearance').value.trim(),
+    personality: document.getElementById('up-edit-personality').value.trim(),
+    background: document.getElementById('up-edit-background').value.trim(),
+    preferences: document.getElementById('up-edit-preferences').value.trim(),
+    extra: document.getElementById('up-edit-extra').value.trim(),
+    updatedAt: Date.now()
+  };
+
+  if (id) {
+    const idx = gameState.userProfiles.findIndex(x => x.id === id);
+    if (idx >= 0) gameState.userProfiles[idx] = item;
+  } else {
+    gameState.userProfiles.unshift(item);
+    // 如果是用户的第一份档案，自动载入方便上手
+    if (!gameState.activeUserProfileId) {
+      gameState.activeUserProfileId = item.id;
+    }
+  }
+
+  closeUserProfileEditor();
+  renderUserProfilesUI();
+  saveToLocalStorage();
+  showToast(`玩家档案【${name}】已保存！`);
+}
+
+function loadUserProfileIntoGame(id) {
+  ensureUserProfilesState();
+  const p = gameState.userProfiles.find(x => x.id === id);
+  if (!p) return;
+  gameState.activeUserProfileId = p.id;
+  renderUserProfilesUI();
+  saveToLocalStorage();
+  showToast(`已一键载入档案【${p.name}】，后续推演将自动注入该主角设定！`);
+}
+
+function unloadActiveUserProfile() {
+  gameState.activeUserProfileId = '';
+  renderUserProfilesUI();
+  saveToLocalStorage();
+  showToast('已卸载当前文游的 User 档案');
+}
+
+function duplicateUserProfile(id) {
+  ensureUserProfilesState();
+  const src = gameState.userProfiles.find(x => x.id === id);
+  if (!src) return;
+  const copy = Object.assign({}, src, {
+    id: 'uprof_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name: src.name + ' (副本)',
+    updatedAt: Date.now()
+  });
+  gameState.userProfiles.unshift(copy);
+  renderUserProfilesUI();
+  saveToLocalStorage();
+  showToast('已复制该档案');
+}
+
+function deleteUserProfile(id) {
+  if (!confirm('确认删除这份全局 User 档案？')) return;
+  ensureUserProfilesState();
+  gameState.userProfiles = gameState.userProfiles.filter(x => x.id !== id);
+  if (gameState.activeUserProfileId === id) gameState.activeUserProfileId = '';
+  renderUserProfilesUI();
+  saveToLocalStorage();
+  showToast('档案已删除');
+}
+
+// 一键将当前激活档案同步追加到文游的国统基石档案中
+function syncActiveProfileToImperialInfo() {
+  const p = getActiveUserProfile();
+  if (!p) return;
+  if (typeof ensureMemoryStructure === 'function') ensureMemoryStructure();
+  const block = formatUserProfileForPrompt(p);
+  const prev = (gameState.memory.imperialInfo || '').trim();
+  if (prev && prev.includes(p.name)) {
+    if (!confirm('国统基石中似乎已包含此主角名，仍要追加同步吗？')) return;
+  }
+  gameState.memory.imperialInfo = prev ? `${prev}\n\n${block}` : block;
+  if (typeof syncMemoryFormsFromState === 'function') syncMemoryFormsFromState();
+  saveToLocalStorage();
+  showToast(`已将【${p.name}】同步写入当前文游的国统基石档案！`);
+}
+
+function formatUserProfileForPrompt(p) {
+  if (!p) return '';
+  const lines = [`- 姓名/尊号：${p.name}`];
+  if (p.gender) lines.push(`- 性别/性向：${p.gender}`);
+  if (p.identity) lines.push(`- 身份/称谓：${p.identity}`);
+  if (p.appearance) lines.push(`- 外貌气质：${p.appearance}`);
+  if (p.personality) lines.push(`- 性格底色：${p.personality}`);
+  if (p.background) lines.push(`- 身世背景：${p.background}`);
+  if (p.preferences) lines.push(`- 互动偏好与雷区：${p.preferences}`);
+  if (p.extra) lines.push(`- 补充设定：${p.extra}`);
+  return lines.join('\n');
+}
+
+
+// ==================== 4. 剧情引导 (Guidance · 支持多回合倒计时) ====================
+function setGuidanceQuickTurns(n) {
+  const el = document.getElementById('guidance-short-turns');
+  if (el) el.value = n;
+}
+
 function saveGuidanceSettings() {
   gameState.guidance.permanent = document.getElementById('guidance-permanent').value.trim();
-  gameState.guidance.shortTerm = document.getElementById('guidance-short-term').value.trim();
+  const shortText = document.getElementById('guidance-short-term').value.trim();
+  const turnsRaw = parseInt(document.getElementById('guidance-short-turns')?.value || '1', 10);
+  const turns = Math.max(1, Math.min(20, Number.isFinite(turnsRaw) ? turnsRaw : 1));
+
+  gameState.guidance.shortTerm = shortText;
+  gameState.guidance.shortTermTurns = turns;
+  gameState.guidance.shortTermRemaining = shortText ? turns : 0;
+
   saveToLocalStorage();
   updateGuidanceBadge();
   closeModal('modal-guidance');
-  showToast('剧情引导已更新！');
+  showToast(shortText ? `短期锦囊已生效，将持续注入 ${turns} 回合！` : '剧情引导已更新！');
 }
 
 function updateGuidanceBadge() {
   const dot = document.getElementById('guidance-dot');
   const hintsBar = document.getElementById('active-hints-bar');
   const hintsText = document.getElementById('active-hints-text');
+  const modalBadge = document.getElementById('guidance-remaining-badge');
 
-  if (gameState.guidance.shortTerm) {
+  const text = (gameState.guidance.shortTerm || '').trim();
+  const rem = Number.isFinite(Number(gameState.guidance.shortTermRemaining))
+    ? Number(gameState.guidance.shortTermRemaining)
+    : (text ? (gameState.guidance.shortTermTurns || 1) : 0);
+
+  if (text && rem > 0) {
     if (dot) dot.classList.remove('hidden');
     if (hintsBar) hintsBar.classList.remove('hidden');
-    if (hintsText) hintsText.textContent = gameState.guidance.shortTerm;
+    if (hintsText) hintsText.textContent = `[剩余 ${rem} 轮] ${text}`;
+    if (modalBadge) modalBadge.textContent = `生效中 · 剩余 ${rem} 回合`;
   } else {
     if (dot) dot.classList.add('hidden');
     if (hintsBar) hintsBar.classList.add('hidden');
+    if (modalBadge) modalBadge.textContent = '当前未激活';
   }
 }
 
-function clearShortTermGuidance() {
+function clearShortTermGuidance(silent = false) {
   gameState.guidance.shortTerm = '';
+  gameState.guidance.shortTermRemaining = 0;
   const input = document.getElementById('guidance-short-term');
   if (input) input.value = '';
   saveToLocalStorage();
   updateGuidanceBadge();
-  showToast('单次锦囊已清除');
+  if (!silent) showToast('短期锦囊已清除');
 }
 
 function quickFillGuidance(text) {
@@ -3289,95 +4927,70 @@ function quickFillGuidance(text) {
   if (el) el.value = text;
 }
 
-// ==================== 5. 记忆与压缩总结 (Memory) ====================
+// ==================== 5. 高级多维记忆配置保存 (具体逻辑见 memory_engine.js) ====================
 function saveMemorySettings() {
-  gameState.memory.imperialInfo = document.getElementById('memory-imperial-info').value.trim();
-  gameState.memory.summary = document.getElementById('memory-summary').value.trim();
-  gameState.memory.autoSummaryThreshold = parseInt(document.getElementById('auto-summary-threshold').value, 10) || 20;
-  saveToLocalStorage();
+  if (typeof ensureMemoryStructure === 'function') ensureMemoryStructure();
+  const m = gameState.memory;
+  const getVal = (id, fb = '') => { const el = document.getElementById(id); return el ? el.value.trim() : fb; };
+  const getChk = (id, fb = false) => { const el = document.getElementById(id); return el ? !!el.checked : fb; };
+
+  m.imperialInfo = getVal('memory-imperial-info', m.imperialInfo);
+  const plotSum = getVal('memory-summary', m.plotSummary);
+  m.plotSummary = plotSum;
+  m.summary = plotSum;
+  m.shortTerm = getVal('memory-short-term', m.shortTerm);
+  m.longTerm = getVal('memory-long-term', m.longTerm);
+
+  const everyTurns = Math.max(2, Math.min(50, parseInt(getVal('auto-summary-threshold', '6'), 10) || 6));
+  const autoEnabled = getChk('memory-auto-extract', true);
+  m.autoSummaryThreshold = everyTurns;
+  m.autoExtractEnabled = autoEnabled;
+  m.autoConfig = {
+    enabled: autoEnabled,
+    everyTurns,
+    modules: {
+      shortTerm: getChk('auto-mod-shortTerm', true),
+      plotSummary: getChk('auto-mod-plotSummary', true),
+      longTerm: getChk('auto-mod-longTerm', true),
+      relations: getChk('auto-mod-relations', true),
+      notes: getChk('auto-mod-notes', true)
+    },
+    autoVectorize: getChk('auto-mem-vectorize', true),
+    silentToast: getChk('auto-mem-toast', true)
+  };
+
+  m.vector.enabled = getChk('vec-enabled', true);
+  m.vector.mode = getVal('vec-mode', 'local') || 'local';
+  m.vector.topK = Math.max(1, Math.min(12, parseInt(getVal('vec-topk', '4'), 10) || 4));
+  m.vector.minScore = Math.max(0.02, Math.min(0.9, parseFloat(getVal('vec-min-score', '0.12')) || 0.12));
+  m.vector.includeHistory = getChk('vec-include-history', true);
+
+  saveToLocalStorageAsync();
   closeModal('modal-memory');
-  showToast('记忆配置已保存！');
-}
-
-async function triggerAiSummarize() {
-  let url = gameState.api.baseUrl;
-  let key = gameState.api.apiKey;
-  let model = gameState.api.model;
-  let temp = 0.3;
-
-  if (gameState.api.summary && gameState.api.summary.useCustom) {
-    if (gameState.api.summary.baseUrl) url = gameState.api.summary.baseUrl;
-    if (gameState.api.summary.apiKey) key = gameState.api.summary.apiKey;
-    if (gameState.api.summary.model) model = gameState.api.summary.model;
-    if (gameState.api.summary.temperature !== undefined) temp = gameState.api.summary.temperature;
-  }
-
-  if (!url || !key || !model) {
-    alert('请先在【API 设置】中配置好接口与密钥，方可调用史官总结！');
-    openModal('modal-api');
-    return;
-  }
-
-  const summaryArea = document.getElementById('memory-summary');
-  const prevSummary = gameState.memory.summary;
-  const btn = document.getElementById('btn-trigger-summary');
-  if (btn) btn.disabled = true;
-  if (summaryArea) summaryArea.value = '正在连线内阁史官凝练前情提要，请稍候...';
-
-  const prompt = `你是一位严谨持重的皇家内阁史官与起居注掌印官。请将下方历代早朝、后宫、朝政、事件与皇帝抉择的历史对话纪录，提炼浓缩为一份【国史纪要与当前局面总纲】。
-
-要求：
-1. 梳理核心事实：当前皇帝年号尊号、权臣派系（如丞相及六部忠奸）、重要妃嫔/侍臣位分好感、当前国库与民生概况、正在进行的重要朝政事件进展。
-2. 保持精粹条目化，去除冗长客套描写，保留关键因果律与未完成的重要伏笔。
-3. 语言典雅庄重。字数控制在 400~800 字内。
-
-【已有前情旧录（若有）】：
-${prevSummary || '（初登大宝，尚无前录）'}
-
-【过往最新历史纪录】：
-${gameState.messages.map(m => (m.role === 'user' ? '【皇帝旨意】: ' : '【朝局反馈】: ') + m.content).join('\n\n')}`;
-
-  try {
-    const res = await fetch(`${url}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${key}`
-      },
-      body: JSON.stringify({
-        model: model,
-        messages: [{ role: 'user', content: prompt }],
-        temperature: temp
-      })
-    });
-    const data = await res.json();
-    if (res.ok && data.choices && data.choices[0]) {
-      const result = data.choices[0].message.content.trim();
-      gameState.memory.summary = result;
-      if (summaryArea) summaryArea.value = result;
-      saveToLocalStorage();
-      showToast('史官纪要已成，已顺利压缩归入总纲！');
-    } else {
-      throw new Error(data.error?.message || res.statusText);
-    }
-  } catch(e) {
-    alert('史官总结失败: ' + e.message);
-    if (summaryArea) summaryArea.value = prevSummary;
-  } finally {
-    if (btn) btn.disabled = false;
-  }
+  showToast('多维记忆与自动记忆配置已保存！');
 }
 
 function quickSummarize() {
   openModal('modal-memory');
-  triggerAiSummarize();
+  if (typeof triggerFullMemoryDistill === 'function') {
+    triggerFullMemoryDistill(false);
+  }
 }
 
 async function checkAutoSummarize() {
-  const threshold = gameState.memory.autoSummaryThreshold || 20;
-  if (gameState.messages.length >= threshold && gameState.messages.length % threshold === 0) {
-    console.log('达到自动总结阈值，启动后台静默凝练...');
-    triggerAiSummarize();
+  if (typeof ensureMemoryStructure === 'function') ensureMemoryStructure();
+  const ac = gameState.memory.autoConfig || {};
+  const enabled = ac.enabled !== undefined ? ac.enabled : gameState.memory.autoExtractEnabled;
+  if (!enabled) return;
+
+  const everyTurns = Math.max(2, Number(ac.everyTurns || gameState.memory.autoSummaryThreshold || 6));
+  // 按玩家有效对话回合数精确计数，避免奇偶偏移
+  const userTurns = gameState.messages.filter(m => m.role === 'user').length;
+  if (userTurns >= everyTurns && userTurns % everyTurns === 0) {
+    console.log(`已达自动记忆间隔（每 ${everyTurns} 轮），启动后台静默多维提炼...`);
+    if (typeof triggerFullMemoryDistill === 'function') {
+      triggerFullMemoryDistill(true);
+    }
   }
 }
 
@@ -3431,21 +5044,24 @@ function updateBgDim(val) {
   gameState.settings.bgDim = parseInt(val, 10);
   document.getElementById('val-bg-dim').textContent = val + '%';
   document.documentElement.style.setProperty('--bg-overlay-alpha', (val / 100).toString());
-  saveToLocalStorage();
+  scheduleSaveToLocalStorage();
 }
 
 function updateBgBlur(val) {
-  gameState.settings.bgBlur = parseInt(val, 10);
-  document.getElementById('val-bg-blur').textContent = val + 'px';
-  document.documentElement.style.setProperty('--bg-blur', val + 'px');
-  saveToLocalStorage();
+  const n = parseInt(val, 10) || 0;
+  gameState.settings.bgBlur = n;
+  document.getElementById('val-bg-blur').textContent = n + 'px';
+  document.documentElement.style.setProperty('--bg-blur', n + 'px');
+  const bgLayer = document.getElementById('bg-layer');
+  if (bgLayer) bgLayer.style.filter = n > 0 ? `blur(${n}px)` : 'none';
+  scheduleSaveToLocalStorage();
 }
 
 function updateBubbleAlpha(val) {
   gameState.settings.bubbleAlpha = parseInt(val, 10);
   document.getElementById('val-bubble-alpha').textContent = val + '%';
   document.documentElement.style.setProperty('--bubble-alpha', (val / 100).toString());
-  saveToLocalStorage();
+  scheduleSaveToLocalStorage();
 }
 
 function setThemePalette(theme) {
@@ -3483,10 +5099,12 @@ function applySettingsToUI() {
       bgLayer.style.backgroundImage = '';
       bgLayer.className = s.bgPreset || 'preset-bg-palace';
     }
+    const blurPx = Number.isFinite(Number(s.bgBlur)) ? Number(s.bgBlur) : 0;
+    bgLayer.style.filter = blurPx > 0 ? `blur(${blurPx}px)` : 'none';
   }
 
   document.documentElement.style.setProperty('--bg-overlay-alpha', ((s.bgDim ?? 42) / 100).toString());
-  document.documentElement.style.setProperty('--bg-blur', (s.bgBlur ?? 2) + 'px');
+  document.documentElement.style.setProperty('--bg-blur', (s.bgBlur ?? 0) + 'px');
   document.documentElement.style.setProperty('--bubble-alpha', ((s.bubbleAlpha ?? 90) / 100).toString());
   document.body.setAttribute('data-theme', s.theme || 'gold');
 
@@ -3512,13 +5130,28 @@ function fillSettingsToForms() {
   document.getElementById('temp-summary-val').textContent = sum.temperature ?? 0.3;
   toggleSummaryCustomApi();
 
+  // 统一回填向量记忆 Embedding API 表单
+  const emb = gameState.api.embedding || {};
+  const embUrlEl = document.getElementById('api-embedding-base-url');
+  if (embUrlEl) embUrlEl.value = emb.baseUrl || gameState.memory?.vector?.baseUrl || '';
+  const embKeyEl = document.getElementById('api-embedding-key');
+  if (embKeyEl) embKeyEl.value = emb.apiKey || gameState.memory?.vector?.apiKey || '';
+  const embModelEl = document.getElementById('api-embedding-model');
+  if (embModelEl) embModelEl.value = emb.model || gameState.memory?.vector?.model || 'BAAI/bge-m3';
+
   document.getElementById('guidance-permanent').value = gameState.guidance.permanent || '';
   document.getElementById('guidance-short-term').value = gameState.guidance.shortTerm || '';
+  const turnsInput = document.getElementById('guidance-short-turns');
+  if (turnsInput) turnsInput.value = gameState.guidance.shortTermTurns || 1;
   updateGuidanceBadge();
 
-  document.getElementById('memory-imperial-info').value = gameState.memory.imperialInfo || '';
-  document.getElementById('memory-summary').value = gameState.memory.summary || '';
-  document.getElementById('auto-summary-threshold').value = gameState.memory.autoSummaryThreshold || 20;
+  if (typeof syncMemoryFormsFromState === 'function') {
+    syncMemoryFormsFromState();
+  } else {
+    document.getElementById('memory-imperial-info').value = gameState.memory.imperialInfo || '';
+    document.getElementById('memory-summary').value = gameState.memory.plotSummary || gameState.memory.summary || '';
+    document.getElementById('auto-summary-threshold').value = gameState.memory.autoSummaryThreshold || 6;
+  }
 
   const s = gameState.settings;
   const bgUrlInput = document.getElementById('setting-bg-url');
@@ -3531,9 +5164,9 @@ function fillSettingsToForms() {
   const valBgDimEl = document.getElementById('val-bg-dim');
   if (valBgDimEl) valBgDimEl.textContent = bgDimVal + '%';
   const bgBlurEl = document.getElementById('setting-bg-blur');
-  if (bgBlurEl) bgBlurEl.value = s.bgBlur ?? 2;
+  if (bgBlurEl) bgBlurEl.value = s.bgBlur ?? 0;
   const valBgBlurEl = document.getElementById('val-bg-blur');
-  if (valBgBlurEl) valBgBlurEl.textContent = (s.bgBlur ?? 2) + 'px';
+  if (valBgBlurEl) valBgBlurEl.textContent = (s.bgBlur ?? 0) + 'px';
   const bubbleAlphaEl = document.getElementById('setting-bubble-alpha');
   if (bubbleAlphaEl) bubbleAlphaEl.value = s.bubbleAlpha ?? 90;
   const valBubbleAlphaEl = document.getElementById('val-bubble-alpha');
@@ -3544,33 +5177,70 @@ function fillSettingsToForms() {
   if (s.customFontUrl && document.getElementById('setting-font-url')) document.getElementById('setting-font-url').value = s.customFontUrl;
 }
 
-// ==================== 7. 消息对话核心、编辑与重Roll机制 ====================
-function renderMessages() {
+// ==================== 7. 消息对话核心、HTML缓存与按需窗口化渲染 ====================
+let visibleMessageLimit = 20;
+const _mdRenderCache = new Map();
+
+function cachedParseMessageHtml(msg, idx) {
+  const isFirst = idx === 0;
+  const isAssistant = msg.role === 'assistant';
+  const cacheKey = `${isFirst ? 'F' : (isAssistant ? 'A' : 'U')}:${msg.content}`;
+  if (_mdRenderCache.has(cacheKey)) return _mdRenderCache.get(cacheKey);
+
+  let html = safeParseMarkdown(msg.content);
+  if (isFirst && isAssistant) {
+    html += buildInteractiveStartHtml();
+  } else if (isAssistant) {
+    html = enhanceAssistantOptionsClickable(html);
+  }
+  if (_mdRenderCache.size > 120) {
+    const firstKey = _mdRenderCache.keys().next().value;
+    _mdRenderCache.delete(firstKey);
+  }
+  _mdRenderCache.set(cacheKey, html);
+  return html;
+}
+
+function expandOlderMessages(step = 20) {
+  visibleMessageLimit += step;
+  renderMessages({ keepScroll: true });
+}
+
+function renderMessages(options = {}) {
   const container = document.getElementById('messages-list');
+  const scrollContainer = document.getElementById('messages-container');
   if (!container) return;
-  container.innerHTML = '';
+
+  const prevScrollHeight = scrollContainer ? scrollContainer.scrollHeight : 0;
+  const prevScrollTop = scrollContainer ? scrollContainer.scrollTop : 0;
 
   const totalLen = gameState.messages.length;
+  const startIdx = Math.max(0, totalLen - visibleMessageLimit);
+  const hiddenCount = startIdx;
 
-  gameState.messages.forEach((msg, idx) => {
+  const frag = document.createDocumentFragment();
+
+  if (hiddenCount > 0) {
+    const loadMoreWrap = document.createElement('div');
+    loadMoreWrap.className = 'flex justify-center py-2';
+    loadMoreWrap.innerHTML = `
+      <button onclick="expandOlderMessages(20)" class="px-4 py-1.5 rounded-full text-xs bg-[#171a22] border border-[#3a3026] text-amber-300 hover:border-amber-400 transition">
+        📜 展开更早的起居注记录（还有 ${hiddenCount} 条已折叠以保持流畅）
+      </button>
+    `;
+    frag.appendChild(loadMoreWrap);
+  }
+
+  for (let idx = startIdx; idx < totalLen; idx++) {
+    const msg = gameState.messages[idx];
     const isUser = msg.role === 'user';
-    const isFirst = idx === 0;
     const isAssistant = msg.role === 'assistant';
     const card = document.createElement('div');
-    card.className = `flex flex-col ${isUser ? 'items-end' : 'items-start'} group w-full`;
+    card.className = `flex flex-col ${isUser ? 'items-end' : 'items-start'} group w-full msg-card-perf`;
 
-    // 解析 markdown
-    let renderedContent = safeParseMarkdown(msg.content);
+    const renderedContent = cachedParseMessageHtml(msg, idx);
 
-    // 如果是第一条助手消息（开场白），在底部附加大典交互控制台卡片
-    if (isFirst && isAssistant) {
-      renderedContent += buildInteractiveStartHtml();
-    } else if (isAssistant) {
-      // 增强常规助手消息中的推演选项（若含有数字列表，使其支持点击直接填入输入框）
-      renderedContent = enhanceAssistantOptionsClickable(renderedContent);
-    }
-
-    const html = `
+    card.innerHTML = `
       <div class="flex items-center gap-2 mb-1 px-1 text-[11px] text-stone-400">
         <span class="font-bold ${isUser ? 'text-amber-300' : 'text-[#d4af37]'}">
           ${isUser ? '👑 陛下圣裁' : '📜 朝局司记'}
@@ -3606,12 +5276,20 @@ function renderMessages() {
         ${renderedContent}
       </div>
     `;
-    card.innerHTML = html;
-    container.appendChild(card);
-  });
+    frag.appendChild(card);
+  }
 
-  const scrollContainer = document.getElementById('messages-container');
-  scrollContainer.scrollTop = scrollContainer.scrollHeight;
+  container.innerHTML = '';
+  container.appendChild(frag);
+
+  if (scrollContainer) {
+    if (options.keepScroll) {
+      const diff = scrollContainer.scrollHeight - prevScrollHeight;
+      scrollContainer.scrollTop = prevScrollTop + Math.max(0, diff);
+    } else {
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+    }
+  }
 }
 
 // 智能转换助手消息里的推演列表选项为可点击胶囊
@@ -3822,7 +5500,7 @@ async function sendMessage() {
   runAiInference(assistantMsgObj);
 }
 
-// 通用大模型流式推理引擎 (兼顾常规发送与重Roll)
+// 通用大模型流式推理引擎 (世界书按位置/深度注入 + 多维向量记忆 + 节流防卡顿渲染)
 async function runAiInference(assistantMsgObj) {
   isGenerating = true;
   document.getElementById('send-btn').disabled = true;
@@ -3830,13 +5508,53 @@ async function runAiInference(assistantMsgObj) {
   abortController = new AbortController();
 
   try {
-    // 动态提取关联的世界书条目 (取最近一条用户输入和倒数数轮上下文)
+    if (typeof ensureMemoryStructure === 'function') ensureMemoryStructure();
+
+    // 1. 提取最近用户输入和近轮上下文，用于世界书匹配与向量语义检索
     const lastUserMsg = [...gameState.messages].reverse().find(m => m.role === 'user');
     const userQuery = lastUserMsg ? lastUserMsg.content : '';
     const recentHistoryText = gameState.messages.slice(-4).map(m => m.content).join(' ');
     const activeKnowledges = retrieveActiveLore(userQuery, recentHistoryText);
 
-    // 提示词按挂载位置分类
+    // 世界书按注入位置分流（支持 system_top / after_world / system_bottom / in_chat 深度0~8）
+    const loreTop = [];
+    const loreWorld = [];
+    const loreBottom = [];
+    const loreByDepth = {}; // { depth(0..8): [k, ...] }
+
+    activeKnowledges.forEach(k => {
+      const pos = k.position || 'after_world';
+      if (pos === 'system_top') loreTop.push(k);
+      else if (pos === 'system_bottom') loreBottom.push(k);
+      else if (pos === 'in_chat') {
+        const d = Math.max(0, Math.min(8, Number.isFinite(Number(k.depth)) ? Number(k.depth) : 4));
+        if (!loreByDepth[d]) loreByDepth[d] = [];
+        loreByDepth[d].push(k);
+      } else {
+        loreWorld.push(k);
+      }
+    });
+
+    const formatLoreBlock = (items) => items.map(k => {
+      const typeLabel = k.type === 'constant' ? '常驻规制' : (k.type === 'event' ? '朝政/节庆事件' : '情境触发');
+      return `### [${typeLabel}] ${k.name}\n${k.content}`;
+    }).join('\n\n');
+
+    // 2. 向量语义召回（小纸条 + 窗口外早期历史片段）
+    let vecResult = { notes: [], historyChunks: [] };
+    if (typeof retrieveVectorMemories === 'function') {
+      const vecQuery = `${userQuery}\n${gameState.messages.slice(-3, -1).map(m => m.content.slice(0, 260)).join('\n')}`;
+      vecResult = await retrieveVectorMemories(vecQuery);
+    }
+
+    // 底部状态栏即时显示本轮命中详情
+    const vecHitCount = (vecResult.notes?.length || 0) + (vecResult.historyChunks?.length || 0);
+    const ctxEl = document.getElementById('context-info');
+    if (ctxEl) {
+      ctxEl.textContent = `${gameState.messages.length} 轮 | 书 ${activeKnowledges.length} | 向量 ${vecHitCount}`;
+    }
+
+    // 3. 提示词按挂载位置分类
     const pTop = [];
     const pBottom = [];
     const pAfterWorld = [];
@@ -3852,63 +5570,115 @@ async function runAiInference(assistantMsgObj) {
 
     let systemPrompt = '';
 
-    // 1. 顶置基准指令
+    // 1) 顶置基准指令 + 顶置世界书
     if (pTop.length > 0) {
       systemPrompt += `【核心基准提示词指令】\n` + pTop.map(p => `### ${p.name}\n${p.content}`).join('\n\n') + '\n\n';
     }
+    if (loreTop.length > 0) {
+      systemPrompt += `【顶置世界书铁律】\n${formatLoreBlock(loreTop)}\n\n`;
+    }
 
-    // 2. 世界观背景
+    // 2) 世界观背景
     systemPrompt += `【世界观核心背景设定】\n${DEFAULT_WORLD_DATA.setting}\n\n`;
 
-    // 3. 皇帝与国统基石
-    if (gameState.memory.imperialInfo) {
-      systemPrompt += `【国统尊号与皇帝基石信息】\n${gameState.memory.imperialInfo}\n\n`;
+    // 2.5) 全局 User 玩家人设档案（若玩家已载入）
+    if (typeof getActiveUserProfile === 'function') {
+      const activeProfile = getActiveUserProfile();
+      if (activeProfile && typeof formatUserProfileForPrompt === 'function') {
+        systemPrompt += `【当前玩家(User)核心人设档案（必须严格遵循称谓、外貌、性格与偏好）】\n${formatUserProfileForPrompt(activeProfile)}\n\n`;
+      }
     }
 
-    // 4. 长期纪要总纲
-    if (gameState.memory.summary) {
-      systemPrompt += `【历史大事纪要总纲（前情提要）】\n${gameState.memory.summary}\n\n`;
+    // 3) 多维高级记忆分层注入
+    const mem = gameState.memory;
+    if (mem.imperialInfo) {
+      systemPrompt += `【国统尊号与皇帝基石信息】\n${mem.imperialInfo}\n\n`;
+    }
+    if (Array.isArray(mem.relations) && mem.relations.length > 0) {
+      const relLines = mem.relations.map(r =>
+        `- **${r.name}**${r.role ? `（${r.role}）` : ''}${r.faction ? ` [${r.faction}]` : ''}${r.affection ? ` | 态度/好感：${r.affection}` : ''}${r.status ? ` | 近况：${r.status}` : ''}${r.notes ? ` — ${r.notes}` : ''}`
+      ).join('\n');
+      systemPrompt += `【核心人物关系与好感档案】\n${relLines}\n\n`;
+    }
+    if (mem.longTerm) {
+      systemPrompt += `【长期记忆（未解伏笔、秘密与深层因果）】\n${mem.longTerm}\n\n`;
+    }
+    const plotSum = mem.plotSummary || mem.summary;
+    if (plotSum) {
+      systemPrompt += `【剧情简要总结（编年大事记）】\n${plotSum}\n\n`;
+    }
+    if (mem.shortTerm) {
+      systemPrompt += `【短期记忆（近几轮即时场景与人物状态）】\n${mem.shortTerm}\n\n`;
     }
 
-    // 5. 永久引导
+    // 置顶常驻小纸条 + 向量语义召回的小纸条与历史记忆片段
+    const pinnedNotes = (mem.notes || []).filter(n => n.pinned);
+    if (pinnedNotes.length > 0) {
+      systemPrompt += `【📌 常驻小纸条】\n` + pinnedNotes.map(n => `- 【${n.title}】${n.content}`).join('\n') + '\n\n';
+    }
+    if (vecResult.notes && vecResult.notes.length > 0) {
+      systemPrompt += `【🧬 向量记忆唤起的相关小纸条】\n` + vecResult.notes.map(x =>
+        `- 【${x.item.title}】(相关度 ${(x.score * 100).toFixed(0)}%)：${x.item.content}`
+      ).join('\n') + '\n\n';
+    }
+    if (vecResult.historyChunks && vecResult.historyChunks.length > 0) {
+      systemPrompt += `【🕰️ 向量记忆回溯的早期剧情片段】\n` + vecResult.historyChunks.map(x =>
+        `- [第 ${x.turn} 轮/${x.role === 'user' ? '圣裁' : '朝局'}] ${x.excerpt}`
+      ).join('\n') + '\n\n';
+    }
+
+    // 4) 永久引导
     if (gameState.guidance.permanent) {
       systemPrompt += `【永久剧情与文风引导】\n${gameState.guidance.permanent}\n\n`;
     }
 
-    // 6. 细分世界书
-    if (activeKnowledges.length > 0) {
-      systemPrompt += `【当前匹配生效的世界书与典章规制】\n`;
-      activeKnowledges.forEach(k => {
-        const typeLabel = k.type === 'constant' ? '常驻规制' : (k.type === 'event' ? '朝政/节庆事件' : '情境触发');
-        systemPrompt += `### [${typeLabel}] ${k.name}\n${k.content}\n\n`;
-      });
+    // 5) 常规区世界书 (after_world)
+    if (loreWorld.length > 0) {
+      systemPrompt += `【当前匹配生效的世界书与典章规制】\n${formatLoreBlock(loreWorld)}\n\n`;
     }
 
-    // 7. 世界书后提示词
+    // 6) 世界书后提示词
     if (pAfterWorld.length > 0) {
       systemPrompt += `【剧情演进与格式规范】\n` + pAfterWorld.map(p => `### ${p.name}\n${p.content}`).join('\n\n') + '\n\n';
     }
 
-    // 8. 系统底部提示词
+    // 7) 系统底部世界书 + 系统底部提示词
+    if (loreBottom.length > 0) {
+      systemPrompt += `【补充世界书条目】\n${formatLoreBlock(loreBottom)}\n\n`;
+    }
     if (pBottom.length > 0) {
       systemPrompt += `【补充交互准则】\n` + pBottom.map(p => `### ${p.name}\n${p.content}`).join('\n\n') + '\n\n';
     }
 
-    // 9. 短期单次锦囊
-    if (gameState.guidance.shortTerm) {
-      systemPrompt += `【⚠️ 本轮必须贯彻的剧情突发锦囊】\n${gameState.guidance.shortTerm}\n\n`;
+    // 8) 短期多回合剧情锦囊
+    const shortRem = Number.isFinite(Number(gameState.guidance.shortTermRemaining))
+      ? Number(gameState.guidance.shortTermRemaining)
+      : (gameState.guidance.shortTerm ? 1 : 0);
+    if (gameState.guidance.shortTerm && shortRem > 0) {
+      systemPrompt += `【⚠️ 阶段性剧情锦囊（剩余 ${shortRem} 回合必须贯彻）】\n${gameState.guidance.shortTerm}\n\n`;
     }
 
-    // 截取历史窗口
+    // 9) 组装历史窗口并按深度 (0~8) 精准插入 in_chat 世界书
     const turns = gameState.api.historyTurns || 12;
-    const historySlice = gameState.messages.slice(0, -1).slice(-turns);
+    const historyMsgs = gameState.messages.slice(0, -1).slice(-turns).map(m => ({
+      role: m.role,
+      content: m.content
+    }));
+
+    // 从大深度往小深度依次插入，保证索引位置不相互偏移
+    const depthsDesc = Object.keys(loreByDepth).map(Number).sort((a, b) => b - a);
+    for (const d of depthsDesc) {
+      const blockText = `【情境世界书插入 (深度 D${d})】\n${formatLoreBlock(loreByDepth[d])}`;
+      const insertPos = Math.max(0, historyMsgs.length - d);
+      historyMsgs.splice(insertPos, 0, { role: 'system', content: blockText });
+    }
 
     const apiMessages = [
       { role: 'system', content: systemPrompt },
-      ...historySlice.map(m => ({ role: m.role, content: m.content }))
+      ...historyMsgs
     ];
 
-    // 10. 紧贴历史末尾提示词 (破限等)
+    // 10) 紧贴历史末尾提示词 (破限等)
     if (pPostHistory.length > 0) {
       const postText = pPostHistory.map(p => `【${p.name}】: ${p.content}`).join('\n');
       apiMessages.push({ role: 'system', content: `【即时反应与破限规范】\n${postText}` });
@@ -3935,10 +5705,38 @@ async function runAiInference(assistantMsgObj) {
       throw new Error(`HTTP ${response.status}: ${errText}`);
     }
 
-    // SSE 流式打字机
+    // SSE 流式打字机（65ms + requestAnimationFrame 节流渲染，杜绝逐字全量解析造成的卡顿）
     const reader = response.body.getReader();
     const decoder = new TextDecoder('utf-8');
     let buffer = '';
+    const listEl = document.getElementById('messages-list');
+    const scrollEl = document.getElementById('messages-container');
+    const lastMsgEl = listEl?.lastElementChild?.querySelector('.prose-emperor');
+
+    let rafId = null;
+    let lastRenderTime = 0;
+    const flushStreamRender = (force = false) => {
+      if (!lastMsgEl) return;
+      const now = performance.now();
+      if (!force && now - lastRenderTime < 65) {
+        if (!rafId) {
+          rafId = requestAnimationFrame(() => {
+            rafId = null;
+            flushStreamRender(false);
+          });
+        }
+        return;
+      }
+      lastRenderTime = now;
+      // 仅当用户原本处于底部附近时才跟随滚动，不抢用户滚动条
+      const isNearBottom = scrollEl
+        ? (scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight < 140)
+        : false;
+      lastMsgEl.innerHTML = safeParseMarkdown(assistantMsgObj.content);
+      if (isNearBottom && scrollEl) {
+        scrollEl.scrollTop = scrollEl.scrollHeight;
+      }
+    };
 
     while (true) {
       const { done, value } = await reader.read();
@@ -3948,6 +5746,7 @@ async function runAiInference(assistantMsgObj) {
       const lines = buffer.split('\n');
       buffer = lines.pop();
 
+      let dirty = false;
       for (const line of lines) {
         const trimmed = line.trim();
         if (!trimmed || trimmed.startsWith(':')) continue;
@@ -3957,23 +5756,32 @@ async function runAiInference(assistantMsgObj) {
           try {
             const json = JSON.parse(trimmed.substring(6));
             const delta = json.choices[0]?.delta?.content || '';
-            assistantMsgObj.content += delta;
-
-            const listEl = document.getElementById('messages-list');
-            const lastMsgEl = listEl.lastElementChild?.querySelector('.prose-emperor');
-            if (lastMsgEl) {
-              lastMsgEl.innerHTML = safeParseMarkdown(assistantMsgObj.content);
-              const scrollEl = document.getElementById('messages-container');
-              scrollEl.scrollTop = scrollEl.scrollHeight;
+            if (delta) {
+              assistantMsgObj.content += delta;
+              dirty = true;
             }
           } catch(e) {}
         }
       }
+      if (dirty) flushStreamRender(false);
     }
 
-    // 短期单次锦囊用后清空
-    if (gameState.guidance.shortTerm) {
-      clearShortTermGuidance();
+    if (rafId) cancelAnimationFrame(rafId);
+    flushStreamRender(true);
+
+    // 短期多回合锦囊倒计时递减，归零后自动清空
+    if (gameState.guidance.shortTerm && assistantMsgObj.content.trim()) {
+      const curRem = Number.isFinite(Number(gameState.guidance.shortTermRemaining))
+        ? Number(gameState.guidance.shortTermRemaining)
+        : 1;
+      const nextRem = curRem - 1;
+      if (nextRem <= 0) {
+        clearShortTermGuidance(true);
+        showToast('短期剧情锦囊已完成全部注入回合，自动清空');
+      } else {
+        gameState.guidance.shortTermRemaining = nextRem;
+        updateGuidanceBadge();
+      }
     }
 
     checkAutoSummarize();
@@ -3988,8 +5796,17 @@ async function runAiInference(assistantMsgObj) {
     isGenerating = false;
     document.getElementById('send-btn').disabled = false;
     document.getElementById('stop-btn').classList.add('hidden');
-    saveToLocalStorage();
-    renderMessages();
+    // 推演结束后仅刷新最后一条助手气泡（附加可点击选项）并异步空闲落盘，避免整棵 DOM 树重绘卡顿
+    const listEl = document.getElementById('messages-list');
+    const lastIdx = gameState.messages.length - 1;
+    const lastMsgEl = listEl?.lastElementChild?.querySelector('.prose-emperor');
+    if (lastMsgEl && lastIdx >= 0 && gameState.messages[lastIdx] === assistantMsgObj) {
+      lastMsgEl.innerHTML = cachedParseMessageHtml(assistantMsgObj, lastIdx);
+    } else {
+      renderMessages();
+    }
+    if (typeof saveToLocalStorageAsync === 'function') saveToLocalStorageAsync();
+    else saveToLocalStorage();
     updateContextCounter();
   }
 }
