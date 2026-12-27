@@ -56,8 +56,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // 3. 仅处理同源请求；第三方 API / CDN 直接走浏览器原生网络，不干扰
+  // 3. 仅处理同源请求；第三方 API / CDN 及本站免费中转 /free-api/ 直接走原生网络，绝不拦截
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/free-api/')) return;
 
   // 4. HTML 文档导航：Network-First（联网永远拿最新部署版，断网回退缓存）
   const isNav = req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('/index.html');

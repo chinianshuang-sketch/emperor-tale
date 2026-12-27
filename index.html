@@ -778,11 +778,41 @@
       <button onclick="closeModal('modal-api')" class="text-stone-400 hover:text-white text-lg">✕</button>
     </div>
 
-    <!-- 预设管理中心（系统内置 + 玩家自定义） -->
-    <div class="bg-[#11131a] p-3 rounded-lg border border-[#3a3026] space-y-2.5">
+    <!-- API 模式切换：免费体验（开袋即食） vs 自备 API -->
+    <div class="p-3 bg-[#11131a] rounded-xl border border-emerald-700/40 space-y-2.5 text-xs shrink-0">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="font-bold text-amber-200">⚡ 选择对话接口模式</span>
+        <span id="api-mode-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60">🎁 内置免费体验（免 Key）</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="btn-mode-free" onclick="setApiMode('free')" class="p-2.5 rounded-lg border text-left transition bg-emerald-950/50 border-emerald-500/70 text-emerald-200">
+          <div class="font-bold flex items-center gap-1.5"><span>🎁</span><span>免费体验（开袋即食）</span></div>
+          <div class="text-[10px] text-stone-400 mt-0.5">无需填 Key，接入站长内置智谱免费通道</div>
+        </button>
+        <button type="button" id="btn-mode-custom" onclick="setApiMode('custom')" class="p-2.5 rounded-lg border text-left transition bg-[#151822] border-[#3a3026] text-stone-300 hover:border-amber-600/60">
+          <div class="font-bold flex items-center gap-1.5"><span>🔑</span><span>自备 API（无限畅玩）</span></div>
+          <div class="text-[10px] text-stone-400 mt-0.5">使用自己的 DeepSeek / OpenAI / 硅基流动 Key</div>
+        </button>
+      </div>
+      <!-- 免费模式模型选择栏 -->
+      <div id="api-free-mode-panel" class="pt-2 border-t border-[#252a38] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-1 min-w-0">
+          <label class="text-stone-300 font-semibold whitespace-nowrap">内置免费模型：</label>
+          <select id="api-free-model" class="field-input !py-1.5 flex-1 min-w-0">
+            <option value="glm-4-flash">智谱 GLM-4-Flash（免费 · 极速推荐）</option>
+            <option value="glm-4.5-flash">智谱 GLM-4.5-Flash（免费 · 新版）</option>
+          </select>
+        </div>
+        <button type="button" onclick="testConnection('free')" id="btn-test-free" class="btn-top whitespace-nowrap shrink-0">⚡ 测试免费通道</button>
+      </div>
+      <div id="test-result-free" class="text-[11px] text-stone-400 hidden"></div>
+    </div>
+
+    <!-- 预设管理中心（系统内置 + 玩家自定义，自备模式使用） -->
+    <div id="api-custom-presets-wrap" class="bg-[#11131a] p-3 rounded-lg border border-[#3a3026] space-y-2.5 shrink-0">
       <!-- 玩家自建预设栏 -->
       <div>
-        <div class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center justify-between mb-1.5 gap-2 flex-wrap">
           <div class="flex items-center gap-2">
             <span class="text-[11px] font-bold text-amber-200">⭐ 我的自建供应商预设 (带专属 Key 与配置):</span>
             <span class="text-[10px] text-stone-500">点击瞬间切换供应商凭据</span>
@@ -799,13 +829,13 @@
 
       <!-- 系统公共内置服务商预设 -->
       <div class="border-t border-[#23201d] pt-2">
-        <div class="flex items-center justify-between mb-1">
+        <div class="flex items-center justify-between mb-1.5">
           <span class="text-[10px] text-stone-400">官方公共接口快速填入模板 (不含 Key):</span>
         </div>
         <div class="flex flex-wrap gap-1.5">
           <button type="button" onclick="applyApiPreset('deepseek')" class="px-2 py-0.5 rounded bg-[#181a24] hover:bg-[#252838] border border-blue-900/60 text-blue-300 text-[10px] transition">DeepSeek 官方</button>
           <button type="button" onclick="applyApiPreset('siliconflow')" class="px-2 py-0.5 rounded bg-[#181a24] hover:bg-[#252838] border border-purple-900/60 text-purple-300 text-[10px] transition">硅基流动 SiliconFlow</button>
-          <button type="button" onclick="applyApiPreset('openrouter')" class="px-2 py-1 rounded bg-[#181a24] hover:bg-[#252838] border border-emerald-900/60 text-emerald-300 text-[10px] transition">OpenRouter</button>
+          <button type="button" onclick="applyApiPreset('openrouter')" class="px-2 py-0.5 rounded bg-[#181a24] hover:bg-[#252838] border border-emerald-900/60 text-emerald-300 text-[10px] transition">OpenRouter</button>
           <button type="button" onclick="applyApiPreset('openai')" class="px-2 py-0.5 rounded bg-[#181a24] hover:bg-[#252838] border border-stone-700 text-stone-300 text-[10px] transition">OpenAI 官方</button>
           <button type="button" onclick="applyApiPreset('groq')" class="px-2 py-0.5 rounded bg-[#181a24] hover:bg-[#252838] border border-amber-900/60 text-amber-300 text-[10px] transition">Groq 极速</button>
         </div>
@@ -2216,8 +2246,13 @@ function initSavedCustomFonts() {
 
 
 // ==================== 运行时全局状态 ====================
+const FREE_API_ENDPOINT = '/free-api/v1';
+const FREE_API_DEFAULT_MODEL = 'glm-4-flash';
+
 let gameState = {
   api: {
+    mode: 'free', // 'free' = 内置免费体验（开袋即食） | 'custom' = 自备 API
+    freeModel: FREE_API_DEFAULT_MODEL,
     baseUrl: 'https://api.deepseek.com/v1',
     apiKey: '',
     model: 'deepseek-chat',
@@ -3014,7 +3049,77 @@ function toggleSummaryCustomApi() {
   }
 }
 
+function isFreeApiMode() {
+  if (!gameState.api) return true;
+  if (gameState.api.mode === 'custom') return false;
+  if (gameState.api.mode === 'free') return true;
+  // 兼容旧存档：已有自备 Key 的老玩家默认走 custom，新玩家默认走 free 开袋即食
+  return !(gameState.api.apiKey && gameState.api.baseUrl);
+}
+
+function getActiveChatEndpoint() {
+  if (isFreeApiMode()) {
+    const base = (location.protocol === 'http:' || location.protocol === 'https:')
+      ? `${location.origin}${FREE_API_ENDPOINT}`
+      : `https://game.chinianshuang.cc.cd${FREE_API_ENDPOINT}`;
+    return {
+      isFree: true,
+      baseUrl: base,
+      apiKey: 'free-built-in',
+      model: gameState.api.freeModel || FREE_API_DEFAULT_MODEL,
+      temperature: gameState.api.temperature ?? 0.85
+    };
+  }
+  return {
+    isFree: false,
+    baseUrl: (gameState.api.baseUrl || '').replace(/\/+$/, ''),
+    apiKey: (gameState.api.apiKey || '').trim(),
+    model: (gameState.api.model || '').trim(),
+    temperature: gameState.api.temperature ?? 0.85
+  };
+}
+
+function setApiMode(mode) {
+  gameState.api.mode = (mode === 'custom') ? 'custom' : 'free';
+  updateApiModeUI();
+}
+
+function updateApiModeUI() {
+  const isFree = isFreeApiMode();
+  const btnFree = document.getElementById('btn-mode-free');
+  const btnCustom = document.getElementById('btn-mode-custom');
+  const freePanel = document.getElementById('api-free-mode-panel');
+  const badge = document.getElementById('api-mode-badge');
+  const customPresets = document.getElementById('api-custom-presets-wrap');
+  const mainPanel = document.getElementById('api-panel-main');
+
+  if (btnFree && btnCustom) {
+    if (isFree) {
+      btnFree.className = 'p-2.5 rounded-lg border text-left transition bg-emerald-950/60 border-emerald-500 text-emerald-200';
+      btnCustom.className = 'p-2.5 rounded-lg border text-left transition bg-[#151822] border-[#3a3026] text-stone-300 hover:border-amber-600/60';
+    } else {
+      btnFree.className = 'p-2.5 rounded-lg border text-left transition bg-[#151822] border-[#3a3026] text-stone-300 hover:border-emerald-600/60';
+      btnCustom.className = 'p-2.5 rounded-lg border text-left transition bg-amber-950/40 border-amber-500 text-amber-200';
+    }
+  }
+  if (freePanel) freePanel.classList.toggle('hidden', !isFree);
+  if (customPresets) customPresets.classList.toggle('opacity-50', isFree);
+  if (badge) {
+    badge.textContent = isFree ? '🎁 内置免费体验（免 Key）' : '🔑 自备 API 模式';
+    badge.className = isFree
+      ? 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60'
+      : 'text-[10px] px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700/60';
+  }
+  if (mainPanel) {
+    mainPanel.classList.toggle('opacity-55', isFree);
+  }
+}
+
 function saveApiSettings() {
+  gameState.api.mode = isFreeApiMode() ? 'free' : 'custom';
+  const freeModelEl = document.getElementById('api-free-model');
+  if (freeModelEl) gameState.api.freeModel = freeModelEl.value || FREE_API_DEFAULT_MODEL;
+
   gameState.api.baseUrl = document.getElementById('api-base-url').value.trim().replace(/\/+$/, '');
   gameState.api.apiKey = document.getElementById('api-key').value.trim();
   gameState.api.model = document.getElementById('api-model').value.trim();
@@ -3046,11 +3151,14 @@ function saveApiSettings() {
   checkApiStatus();
   if (typeof updateVectorApiStatusBadge === 'function') updateVectorApiStatusBadge();
   closeModal('modal-api');
-  showToast('API 接口（含主对话 / 总结 / 向量）已保存！');
+  showToast(isFreeApiMode()
+    ? `已切换为【🎁 免费体验模式】(${gameState.api.freeModel})，无需 Key 直接畅玩！`
+    : '自备 API 接口（含主对话 / 总结 / 向量）已保存！');
 }
 
 function checkApiStatus() {
-  const isOk = !!(gameState.api.apiKey && gameState.api.baseUrl);
+  const isFree = isFreeApiMode();
+  const isOk = isFree || !!(gameState.api.apiKey && gameState.api.baseUrl);
   const color = isOk ? '#22c55e' : '#ef4444';
   ['api-status-dot', 'sidebar-api-dot', 'header-sidebar-dot', 'portal-api-dot'].forEach(id => {
     const el = document.getElementById(id);
@@ -3065,25 +3173,35 @@ async function testConnection(type) {
   const resultSpan = document.getElementById(`test-result-${type}`);
   const btn = document.getElementById(`btn-test-${type}`);
 
-  const mainUrl = document.getElementById('api-base-url').value.trim().replace(/\/+$/, '');
-  const mainKey = document.getElementById('api-key').value.trim();
-  const mainModel = document.getElementById('api-model').value.trim();
-
-  if (type === 'main') {
-    url = mainUrl; key = mainKey; model = mainModel;
-  } else if (type === 'embedding') {
-    url = (document.getElementById('api-embedding-base-url')?.value || '').trim().replace(/\/+$/, '') || mainUrl;
-    key = (document.getElementById('api-embedding-key')?.value || '').trim() || mainKey;
-    model = (document.getElementById('api-embedding-model')?.value || '').trim() || 'BAAI/bge-m3';
+  if (type === 'free') {
+    const freeModelEl = document.getElementById('api-free-model');
+    model = (freeModelEl && freeModelEl.value) || FREE_API_DEFAULT_MODEL;
+    url = (location.protocol === 'http:' || location.protocol === 'https:')
+      ? `${location.origin}${FREE_API_ENDPOINT}`
+      : `https://game.chinianshuang.cc.cd${FREE_API_ENDPOINT}`;
+    key = 'free-built-in';
+    if (resultSpan) resultSpan.classList.remove('hidden');
   } else {
-    url = document.getElementById('api-summary-base-url').value.trim().replace(/\/+$/, '') || mainUrl;
-    key = document.getElementById('api-summary-key').value.trim() || mainKey;
-    model = document.getElementById('api-summary-model').value.trim() || mainModel;
-  }
+    const mainUrl = document.getElementById('api-base-url').value.trim().replace(/\/+$/, '');
+    const mainKey = document.getElementById('api-key').value.trim();
+    const mainModel = document.getElementById('api-model').value.trim();
 
-  if (!url || !key || !model) {
-    alert('请先完整填写 Base URL、API Key 与 Model 名称');
-    return;
+    if (type === 'main') {
+      url = mainUrl; key = mainKey; model = mainModel;
+    } else if (type === 'embedding') {
+      url = (document.getElementById('api-embedding-base-url')?.value || '').trim().replace(/\/+$/, '') || mainUrl;
+      key = (document.getElementById('api-embedding-key')?.value || '').trim() || mainKey;
+      model = (document.getElementById('api-embedding-model')?.value || '').trim() || 'BAAI/bge-m3';
+    } else {
+      url = document.getElementById('api-summary-base-url').value.trim().replace(/\/+$/, '') || mainUrl;
+      key = document.getElementById('api-summary-key').value.trim() || mainKey;
+      model = document.getElementById('api-summary-model').value.trim() || mainModel;
+    }
+
+    if (!url || !key || !model) {
+      alert('请先完整填写 Base URL、API Key 与 Model 名称');
+      return;
+    }
   }
 
   if (btn) btn.disabled = true;
@@ -4505,12 +4623,15 @@ async function runVectorTestPreview() {
 async function triggerFullMemoryDistill(silent = false) {
   ensureMemoryStructure();
   const useCustom = gameState.api.summary && gameState.api.summary.useCustom;
-  const baseUrl = (useCustom && gameState.api.summary.baseUrl) ? gameState.api.summary.baseUrl : gameState.api.baseUrl;
-  const apiKey = (useCustom && gameState.api.summary.apiKey) ? gameState.api.summary.apiKey : gameState.api.apiKey;
-  const model = (useCustom && gameState.api.summary.model) ? gameState.api.summary.model : gameState.api.model;
+  const fallbackChat = typeof getActiveChatEndpoint === 'function'
+    ? getActiveChatEndpoint()
+    : { isFree: false, baseUrl: gameState.api.baseUrl, apiKey: gameState.api.apiKey, model: gameState.api.model };
+  const baseUrl = (useCustom && gameState.api.summary.baseUrl) ? gameState.api.summary.baseUrl : fallbackChat.baseUrl;
+  const apiKey = (useCustom && gameState.api.summary.apiKey) ? gameState.api.summary.apiKey : fallbackChat.apiKey;
+  const model = (useCustom && gameState.api.summary.model) ? gameState.api.summary.model : fallbackChat.model;
   const temp = (useCustom && gameState.api.summary.temperature !== undefined) ? gameState.api.summary.temperature : 0.25;
 
-  if (!apiKey || !baseUrl) {
+  if (!baseUrl || (!fallbackChat.isFree && !apiKey)) {
     if (!silent) {
       alert('请先配置大模型 API Key！');
       openModal('modal-api');
@@ -5157,6 +5278,10 @@ function applySettingsToUI() {
 }
 
 function fillSettingsToForms() {
+  const freeModelEl = document.getElementById('api-free-model');
+  if (freeModelEl) freeModelEl.value = gameState.api.freeModel || 'glm-4-flash';
+  if (typeof updateApiModeUI === 'function') updateApiModeUI();
+
   document.getElementById('api-base-url').value = gameState.api.baseUrl || '';
   document.getElementById('api-key').value = gameState.api.apiKey || '';
   document.getElementById('api-model').value = gameState.api.model || 'deepseek-chat';
@@ -5514,8 +5639,12 @@ async function sendMessage() {
   const userText = inputEl.value.trim();
   if (!userText) return;
 
-  if (!gameState.api.apiKey || !gameState.api.baseUrl) {
-    alert('请先在右上角【API 设置】中填写 Base URL 和 API Key！');
+  const activeApi = typeof getActiveChatEndpoint === 'function'
+    ? getActiveChatEndpoint()
+    : { isFree: false, baseUrl: gameState.api.baseUrl, apiKey: gameState.api.apiKey, model: gameState.api.model };
+
+  if (!activeApi.isFree && (!activeApi.apiKey || !activeApi.baseUrl)) {
+    alert('当前处于【自备 API 模式】，请先在【API 设置】填写 Base URL 与 API Key，或切换为【🎁 免费体验模式】免 Key 直接游玩！');
     openModal('modal-api');
     return;
   }
@@ -5727,17 +5856,29 @@ async function runAiInference(assistantMsgObj) {
       apiMessages.push({ role: 'system', content: `【即时反应与破限规范】\n${postText}` });
     }
 
-    // 发起流式网络请求
-    const response = await fetch(`${gameState.api.baseUrl}/chat/completions`, {
+    // 发起流式网络请求（自动兼容「🎁 免费体验通道」与「🔑 自备 API」）
+    const chatApi = typeof getActiveChatEndpoint === 'function'
+      ? getActiveChatEndpoint()
+      : {
+          isFree: false,
+          baseUrl: gameState.api.baseUrl,
+          apiKey: gameState.api.apiKey,
+          model: gameState.api.model,
+          temperature: gameState.api.temperature ?? 0.85
+        };
+
+    const reqHeaders = { 'Content-Type': 'application/json' };
+    if (!chatApi.isFree && chatApi.apiKey) {
+      reqHeaders['Authorization'] = `Bearer ${chatApi.apiKey}`;
+    }
+
+    const response = await fetch(`${chatApi.baseUrl}/chat/completions`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${gameState.api.apiKey}`
-      },
+      headers: reqHeaders,
       body: JSON.stringify({
-        model: gameState.api.model,
+        model: chatApi.model,
         messages: apiMessages,
-        temperature: gameState.api.temperature ?? 0.85,
+        temperature: chatApi.temperature,
         stream: true
       }),
       signal: abortController.signal
